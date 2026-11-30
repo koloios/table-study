@@ -189,22 +189,44 @@ function createHeadsUpEngine(poker) {
     return {equity: (wins + ties / 2) / samples, wins, ties, losses: samples - wins - ties, samples};
   }
 
-  // Every combination of two unseen cards has the same weight under this range.
-  function riverEquity(view) {
-    if (view.board.length !== 5) throw new RangeError('Exact river equity requires a complete board.');
-    const known = new Set([...view.hand, ...view.board]);
+  function riverHoldings({hand, board}) {
+    if (board.length !== 5) throw new RangeError('Exact river equity requires a complete board.');
+    const known = new Set([...hand, ...board]);
     const unseen = poker.deck.filter(card => !known.has(card));
-    const mine = poker.best([...view.hand, ...view.board]).score;
-    let wins = 0, ties = 0;
+    const mine = poker.best([...hand, ...board]).score;
+    const holdings = [];
     for (let first = 0; first < unseen.length - 1; first++) {
       for (let second = first + 1; second < unseen.length; second++) {
-        const theirs = poker.best([unseen[first], unseen[second], ...view.board]).score;
-        if (mine > theirs) wins++;
-        if (mine === theirs) ties++;
+        const cards = [unseen[first], unseen[second]];
+        const {score, category} = poker.best([...cards, ...board]);
+        holdings.push({cards, score, category});
       }
     }
-    const samples = unseen.length * (unseen.length - 1) / 2;
+    return {mine, holdings};
+  }
+
+  function summarizeRiver(mine, holdings) {
+    let wins = 0, ties = 0;
+    for (const {score} of holdings) {
+      if (mine > score) wins++;
+      if (mine === score) ties++;
+    }
+    const samples = holdings.length;
     return {equity: (wins + ties / 2) / samples, wins, ties, losses: samples - wins - ties, samples};
+  }
+
+  function riverEquity(view) {
+    const {mine, holdings} = riverHoldings(view);
+    return summarizeRiver(mine, holdings);
+  }
+
+  function riverRangeComparison(view) {
+    const {mine, holdings} = riverHoldings(view);
+    holdings.sort((a, b) => b.score - a.score);
+    const cutoff = holdings[Math.ceil(holdings.length / 4) - 1];
+    const selected = holdings.filter(holding => holding.score >= cutoff.score);
+    return {uniform: summarizeRiver(mine, holdings), strongest: summarizeRiver(mine, selected),
+      example: {cards: cutoff.cards, category: cutoff.category}};
   }
 
   // Transparent practice policy: approximate showdown equity against a random hand, then
@@ -232,7 +254,7 @@ function createHeadsUpEngine(poker) {
     return {type: toCall ? 'call' : 'check'};
   }
 
-  return {create, equity, riverEquity, chooseAction};
+  return {create, equity, riverEquity, riverRangeComparison, chooseAction};
 }
 
 const HeadsUp = typeof Poker !== 'undefined' ? createHeadsUpEngine(Poker) : null;

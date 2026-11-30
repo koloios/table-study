@@ -602,6 +602,9 @@ summary {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 22px;
 }
+@media (min-width: 960px) {
+  .intermediate-catalog { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .track-card {
   padding: clamp(24px, 4vw, 48px);
   display: flex;

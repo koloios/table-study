@@ -6,22 +6,23 @@ const vm=require('node:vm');
 
 const records=new Map();
 const sessionStorage={getItem:key=>records.get(key)??null,setItem:(key,v)=>records.set(key,v),removeItem:key=>records.delete(key)};
-function openTable(){
+function openTable(betStreet='turn'){
   const events={};
   const root={innerHTML:'',isConnected:true,addEventListener:(k,fn)=>events[k]=fn,querySelector:()=>({focus(){}})};
   const app={querySelector:()=>root};
   let timer;
-  const box=vm.createContext({document:{},sessionStorage,setTimeout:fn=>timer=fn,clearTimeout:()=>{timer=null;}});
+  const box=vm.createContext({document:{},sessionStorage,betStreet,setTimeout:fn=>timer=fn,clearTimeout:()=>{timer=null;}});
   for(const file of ['poker','heads-up','flop-lesson', 'lessons','practice','card-notes','practice-table']){
     vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets',file+'.js'),'utf8'),box);
   }
   // Control only the opponent for this scenario. The real engine processes every move.
-  vm.runInContext("HeadsUp.chooseAction = v => v.street==='turn' ? {type:'raise',to:v.legal.minRaiseTo} : {type:v.legal.canCheck?'check':'call'}",box);
+  vm.runInContext("HeadsUp.chooseAction = v => v.street===betStreet ? {type:'raise',to:v.legal.minRaiseTo} : {type:v.legal.canCheck?'check':'call'}",box);
   const mount=vm.runInContext('PracticeTable.mount',box);
   mount(app,'table',code=>'<i>'+code+'</i>');
   function click(dataset){events.click({target:{closest:()=>({dataset})}});}
   function opponent(){assert(timer);const fn=timer;timer=null;fn();}
-  return {root,click,opponent};
+  function select(index){events.change({target:{matches:s=>s==='[data-review]',value:String(index)}});}
+  return {root,click,opponent,select,engine:vm.runInContext('HeadsUp',box)};
 }
 let page=openTable();
 page.click({move:'call'});page.opponent();page.opponent(); // preflop and flop checks
@@ -53,4 +54,59 @@ page.click({ui:'back'});
 page.click({ui:'next'});
 assert.match(page.root.innerHTML,/Hand 2/);
 assert.equal(records.size,0);
-console.log('Fresh drills, hidden cards, decision return and completed-hand replay passed.');
+
+function reachRiver(betStreet) {
+  const page = openTable(betStreet);
+  page.click({move:'call'}); page.opponent(); page.opponent(); // Reach the flop.
+  page.click({move:'check'}); page.opponent(); // Turn.
+  page.click({move:'check'}); page.opponent(); // River.
+  return page;
+}
+
+page = reachRiver('river');
+page.click({move:'call'}); // Reach showdown, then return to the decision with Mira's cards hidden.
+page.click({ui:'review'});
+assert.match(page.root.innerHTML, /Hand 1 · River/);
+assert.match(page.root.innerHTML, /Two face-down cards/);
+assert.match(page.root.innerHTML, /data-prediction="fold"/);
+assert.doesNotMatch(page.root.innerHTML, /Call value =|% equity|Your prediction was|at the cutoff is/);
+page.click({prediction:'fold'});
+const answered = page.root.innerHTML;
+assert.match(answered, /Your prediction was “Fold”/);
+assert.match(answered, /÷ 990 hands/);
+assert.match(answered, /Strongest quarter, including cutoff ties/);
+assert.match(answered, /One possible hand at the cutoff/);
+assert.match(answered, /Two face-down cards/);
+assert.doesNotMatch(answered, /data-prediction=|Mira showed/);
+page.select(1);
+assert.doesNotMatch(page.root.innerHTML, /Your prediction was|stronger range/);
+page = openTable('river');
+page.select(3);
+assert.equal(page.root.innerHTML, answered);
+page.click({ui:'back'});
+page.click({ui:'next'});
+assert.equal(records.size,0);
+
+page = reachRiver(null);
+page.click({move:'check'});
+page.click({ui:'review'});
+assert.match(page.root.innerHTML, /Checking costs 0 chips/);
+assert.doesNotMatch(page.root.innerHTML, /data-prediction=|stronger range|Folding earns/);
+
+// On four aces the opponent's kicker alone decides. Four kings beat our queen,
+// three unseen queens tie, and no stronger holdings are blocked by the exposed deuce.
+const view = {hand:['Q♥','3♠'],board:['A♥','A♠','A♣','A♦','2♥']};
+const ranges = page.engine.riverRangeComparison(view);
+const counts = range => [range.wins, range.ties, range.losses, range.samples];
+assert.deepEqual(counts(ranges.uniform), [703,117,170,990]);
+assert.deepEqual(counts(ranges.strongest), [0,117,170,287]);
+assert.equal(ranges.uniform.equity, (703+117/2)/990);
+assert.equal(ranges.strongest.equity, (117/2)/287);
+assert(ranges.uniform.equity > 0.25 && ranges.strongest.equity < 0.25);
+assert(ranges.example.cards.some(c=>c[0]==='Q'));
+assert(ranges.example.cards.every(c=>![...view.hand,...view.board].includes(c)));
+assert.deepEqual(page.engine.riverRangeComparison({...view,opponentHand:['K♦','K♣'],result:{winner:1}}),ranges);
+const boardPlays = page.engine.riverRangeComparison({hand:['2♠','3♠'],board:['A♦','K♦','Q♦','J♦','T♦']});
+assert.deepEqual(counts(boardPlays.strongest), [0,990,0,990]);
+assert.equal(boardPlays.strongest.equity,0.5);
+console.log('Fresh drills, river range predictions, decision privacy and completed-hand replay passed.');

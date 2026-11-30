@@ -2,10 +2,10 @@
 (() => {
   const app=document.querySelector('#app');
   // A cached entry page can still request the pre-release script URLs.
-  if(typeof CardNotes==='undefined' || typeof CardNotes.name!=='function' || typeof Course==='undefined' || typeof Course.riverHand!=='function' || typeof Strategy==='undefined' || typeof Capstone==='undefined' || typeof BigBlindHand==='undefined' || !Course.units.some(u=>u.id==='flop-odds')){
+  if(typeof CardNotes==='undefined' || typeof CardNotes.name!=='function' || typeof Course==='undefined' || typeof Course.riverHand!=='function' || typeof Strategy==='undefined' || typeof Capstone==='undefined' || typeof BigBlindHand==='undefined' || typeof Assessment==='undefined' || typeof ValueBetting==='undefined' || !Course.units.some(u=>u.id==='flop-odds')){
     const url=new URL(location.href);
-    if(url.searchParams.get('edition')!=='big-blind'){
-      url.searchParams.set('edition','big-blind');
+    if(url.searchParams.get('edition')!=='river-value'){
+      url.searchParams.set('edition','river-value');
       location.replace(url.href);
     } else app.textContent='The lesson files could not load. Refresh this page to try again.';
     return;
@@ -143,12 +143,15 @@
     document.title='Intermediate Hold’em · Table Study';
     app.innerHTML=`<section class="intro"><span class="over">Texas Hold’em / Intermediate</span>
       <h1>Think beyond your hand</h1><p>Start with the hands Mira could hold. Then choose a bet and plan what you’ll do when the board changes.</p><a href="#hidden-hand">Start with one exposed hand</a></section>
-      <div class="catalog"><section class="felt track-card"><span class="over">Unit 1 · Opponent ranges</span>
+      <div class="catalog intermediate-catalog"><section class="felt track-card"><span class="over">Unit 1 · Opponent ranges</span>
       <h2>What could Mira hold?</h2><p>Face the same price twice. See how blockers and Mira’s betting history change which cards can win for you.</p>
       <a class="btn main" href="#intermediate/ranges">${resumeLabel('ranges','Study the range')}</a></section>
       <section class="paper track-card"><span class="over">Unit 2 · Bet sizing</span><h2>Plan the next street</h2>
       <p>Choose a flop size and a reason. Commit to a plan for two different turns before seeing the next card.</p>
-      <a class="btn" href="#intermediate/streets">${resumeLabel('streets','Play the flop')}</a></section></div>
+      <a class="btn" href="#intermediate/streets">${resumeLabel('streets','Play the flop')}</a></section>
+      <section class="paper track-card"><span class="over">Unit 3 · River value bets</span><h2>Choose a river value bet</h2>
+      <p>You have a made hand. Which worse hands would pay to see it? Change the price and compare the chips you earn.</p>
+      <a class="btn" href="#intermediate/value">${{new:'Play the river',resume:'Resume the lesson',complete:'Revisit the unit'}[ValueBetting.status()]}</a></section></div>
       <p class="gameLinks"><a href="#table/river">Practise catching a river bluff</a> · <a href="#holdem">Revisit Foundations</a></p>`;
   }
   function bridge() {
@@ -226,19 +229,24 @@
     });
     const strategyLessons=[
       ['preflop','Choose a preflop line'],['hidden-hand','From one hand to a range'],
-      ['intermediate/ranges','Read a weighted range'],['intermediate/streets','Size a bet and plan the turn']
+      ['intermediate/ranges','Read a weighted range'],['intermediate/streets','Size a bet and plan the turn'],
+      ['intermediate/value','Choose a river value bet']
     ].map(([id,title])=>{
-      const stage=id.startsWith('intermediate/')?Intermediate.status(id.split('/')[1]).stage:
+      const stage=id==='intermediate/value'?{new:0,resume:1,complete:2}[ValueBetting.status()]:
+        id.startsWith('intermediate/')?Intermediate.status(id.split('/')[1]).stage:
         saved[id]?.done?2:saved[id]?.at?1:0;
       return {id,title,stage,label:(stage===1?'Resume':'Start')+' · '+title};
     });
     const strategyLinks=strategyLessons.map(({id,title,stage})=>
       '<li><a href="#'+id+'">'+title+'</a>'+(stage?'<small> · '+(stage===2?'Complete':'Resume')+'</small>':'')+'</li>'
     ).join('');
+    const assessmentStatus=Assessment.status();
+    const assessment={id:'assessment',label:{new:'Play',resume:'Resume',complete:'Review'}[assessmentStatus]+' the three-deal assessment'};
     let next={id:resume.id,label:(saved[resume.id]?.at?'Resume':'Start')+' · '+resume.title};
     if(count===units.length){
       next=capstones.find(hand=>hand.status==='resume') || capstones.find(hand=>hand.status==='new') ||
-        strategyLessons.find(lesson=>lesson.stage===1) || strategyLessons.find(lesson=>lesson.stage===0) ||
+        (assessmentStatus==='resume' && assessment) || strategyLessons.find(lesson=>lesson.stage===1) ||
+        (assessmentStatus==='new' && assessment) || strategyLessons.find(lesson=>lesson.stage===0) ||
         {id:'table',label:'Play at the Practice Table'};
     }
     app.innerHTML=`<section class="intro"><span class="over">Self-paced course</span><h1>Hold’em Foundations</h1><p>Take a seat, play through a hand, and learn how to decide whether a call is worth its price.</p></section>
@@ -247,7 +255,9 @@
         <details><summary>Practice with a real deck</summary><p>Use a 52-card deck to practise shuffling, cutting, dealing and burning cards.</p><a href="turn-study/index.html#dealer-practice">Open the dealer exercise</a></details>
       </div><section class="paper"><span class="over">Course map</span><h2>At the table</h2><p class="note">${count} of ${units.length} lessons complete · saved in this browser</p>
         <ol class="map">${rows}</ol><h3>Put the lessons together</h3><p>Play two four-handed deals. On the button, you act last after the flop. In the big blind, count what you still owe and act before the button on the flop.</p>
-        <div class="actions">${capstones.map(hand=>'<a class="btn" href="#'+hand.id+'">'+hand.label+'</a>').join('')}</div></section></div>
+        <div class="actions">${capstones.map(hand=>'<a class="btn" href="#'+hand.id+'">'+hand.label+'</a>').join('')}</div>
+        <h3>Try three deals on your own</h3><p>Choose an action and give your reason before you see the explanation. Your review points you to a fresh hand for practice.</p>
+        <a class="btn" href="#assessment">${assessment.label}</a></section></div>
       ${retryList()}<section class="paper strategy-map"><h2>Continue into strategy</h2><ol>${strategyLinks}</ol>
       <p><a href="#intermediate">Intermediate course overview</a> · <a href="#table">Play at the Practice Table</a></p></section>`;
     document.title='Table Study · Hold’em Foundations';
@@ -349,6 +359,16 @@
       else if(page==='capstone' || page==='capstone/big-blind'){
         nav.textContent='Course map';nav.href='#holdem';
         app.innerHTML='<div class="course-module"></div>';Capstone.mount(app.firstElementChild,page==='capstone'?'button':'big-blind');
+      }
+      else if(page==='assessment'){
+        nav.textContent='Course map';nav.href='#holdem';
+        document.title='Three-deal assessment · Table Study';
+        app.innerHTML='<div class="course-module"></div>';Assessment.mount(app.firstElementChild);
+      }
+      else if(page==='intermediate/value'){
+        nav.textContent='Intermediate Hold’em';nav.href='#intermediate';
+        document.title='Choose a river value bet · Table Study';
+        app.innerHTML='<div class="course-module"></div>';ValueBetting.mount(app.firstElementChild);
       }
       else if(page==='bridge/play'){
         nav.textContent='Bridge Foundations';nav.href='#bridge';
@@ -498,7 +518,8 @@
   });
   window.addEventListener('storage',e=>{
     if(!syncProgress(e.key) && ['#holdem','#home'].includes(location.hash) &&
-       (!e.key || e.key.startsWith('table-study.holdem-capstone.') || e.key.startsWith('table-study.intermediate.')))home();
+       (!e.key || e.key.startsWith('table-study.holdem-capstone.') || e.key.startsWith('table-study.assessment.') || e.key.startsWith('table-study.intermediate.')))home();
+    if(location.hash==='#intermediate' && (!e.key || e.key.startsWith('table-study.intermediate.')))intermediate();
   });
   window.addEventListener('hashchange',()=>{route();focusHeading('h1');window.scrollTo(0,0);});route();
 })();

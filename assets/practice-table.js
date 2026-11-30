@@ -10,6 +10,8 @@ const PracticeTable = (() => {
   const reviewKey = 'table-study.completed-table.v1';
   let opponentTimer;
   const percentage = n => (n * 100).toFixed(1) + '%';
+  const predictions = {call:'Call', fold:'Fold', even:'Both earn the same'};
+  const hasRangeExercise = view => view.street === 'river' && view.legal.toCall > 0;
 
   function randomSeed() { return Math.floor(Math.random() * 0x100000000); }
   function randomFrom(seed) {
@@ -42,7 +44,8 @@ const PracticeTable = (() => {
     decisions.push({view,label,estimate});
   }
   function saveReview() {
-    try {sessionStorage.setItem(reviewKey,JSON.stringify({replay,reviewIndex,drill}));} catch {}
+    const rangeAnswers = decisions.map(d => d.prediction ?? null);
+    try {sessionStorage.setItem(reviewKey,JSON.stringify({replay,reviewIndex,drill,rangeAnswers}));} catch {}
   }
   function restoreReview() {
     try {
@@ -54,10 +57,13 @@ const PracticeTable = (() => {
       startHand(setup);
       for(const move of setup.moves)play(move);
       if(!game.view(0).result)return false;
+      if(Array.isArray(saved.rangeAnswers))decisions.forEach((d, i) => {
+        const answer = saved.rangeAnswers[i];
+        if(hasRangeExercise(d.view) && typeof answer === 'string' && Object.hasOwn(predictions, answer))d.prediction = answer;
+      });
       if(Number.isInteger(saved.reviewIndex) && decisions[saved.reviewIndex]){
         reviewIndex=saved.reviewIndex;
         const d=decisions[reviewIndex];
-        d.estimate=estimateShare(d.view,reviewIndex);
         const prior=saved.drill;
         if(prior && skillsFor(d.view).includes(prior.skill) && Number.isSafeInteger(prior.seed) && prior.seed>=0){
           const task=Practice.build(prior.skill,prior.seed);
@@ -137,6 +143,43 @@ const PracticeTable = (() => {
       (river ? '' : 'Repeated samples can differ. ') + 'Mira’s betting can narrow the hands she holds.</p>' + comparison;
   }
 
+  function callValue(range, legal) {
+    // Compare integer counts before rounding the chip values for display.
+    const denominator = 2 * range.samples;
+    const net = (2 * range.wins + range.ties) * legal.potIfCalled - denominator * legal.toCall;
+    return {chips: net / denominator, action: net > 0 ? 'call' : net < 0 ? 'fold' : 'even'};
+  }
+
+  function rangeExercise(d) {
+    const {legal} = d.view;
+    const intro = '<h3>What if Mira bets a stronger range?</h3>' + price(d.view) +
+      '<p>A range is a set of possible hands. First allow any two unseen cards. Then suppose Mira only bets the strongest quarter of those hands, ranked by their best five cards on this board. Include every hand tied at the cutoff. Give each included card combination equal weight.</p>';
+    if (!d.prediction) {
+      return intro + '<details><summary>How can I estimate this?</summary><p>Read your best five cards. Name one possible hand you beat and one that beats you, if you can. Which would survive the cutoff? Estimate whether your share against the hands left clears the call price.</p></details>' +
+        '<div class="intermediate-fields"><fieldset><legend>Against that stronger range, which earns more on average from here?</legend><div class="actions">' +
+        Object.entries(predictions).map(([key, label]) => '<button class="btn" data-prediction="' + key + '">' +
+          label + '</button>').join('') + '</div></fieldset></div>';
+    }
+    const {uniform, strongest, example} = d.comparison ||= HeadsUp.riverRangeComparison(d.view);
+    const baseline = callValue(uniform, legal);
+    const narrower = callValue(strongest, legal);
+    const describe = key => key === 'even' ? 'Both actions break even' : key === 'call' ? 'Calling earns more' : 'Folding earns more';
+    const row = (title, range, value) => '<h4>' + title + '</h4><p class="calc">(' + range.wins +
+      ' wins + ½ × ' + range.ties + ' ties) ÷ ' + range.samples + ' hands ≈ <strong>' + percentage(range.equity) +
+      ' equity</strong>.<br>Call value = pot share × ' + legal.potIfCalled + ' − ' + legal.toCall + ' ≈ <strong>' +
+      value.chips.toFixed(2) + ' chips</strong>. ' + describe(value.action) + '.</p>';
+    return intro + '<p class="feedback" tabindex="-1">Your prediction was “' + predictions[d.prediction] + '”. ' +
+      (d.prediction === narrower.action ? 'Correct. ' : '') + describe(narrower.action) + ' against the stronger range.</p>' +
+      '<p>You know seven cards. That leaves 45 choices for Mira’s first card and 44 for her second. Each pair appears in both orders, so 45 × 44 ÷ 2 = 990 possible hands. Half the pot goes to you on a tie.</p>' +
+      row('Any two unseen cards', uniform, baseline) + row('Strongest quarter, including cutoff ties', strongest, narrower) +
+      '<p>Folding earns 0 additional chips. ' + (strongest.samples === uniform.samples ?
+        'Including every hand tied at the cutoff keeps all possible combinations on this board.' :
+        baseline.action === narrower.action ? 'The smaller range leaves the call-or-fold conclusion the same at this price.' :
+          'The price stays the same. Removing weaker hands changes which action earns more.') + '</p>' +
+      '<p>One possible hand at the cutoff is ' + CardNotes.hand(example.cards) +
+      ' (' + example.category + '). This exercise uses a hypothetical betting range. Mira’s actual betting strategy can include bluffs.</p>';
+  }
+
   function mount(app, mode, card) {
     clearTimeout(opponentTimer);
     document.title = modes.find(([id]) => id === mode)[1] + ' · Table Study';
@@ -199,8 +242,10 @@ const PracticeTable = (() => {
       const d = decisions[reviewIndex];
       const options = decisions.map((d, i) => '<option value="' + i + '"' + (i === reviewIndex ? ' selected' : '') +
         '>' + (i + 1) + ' · ' + streets[d.view.street] + ' · ' + d.label + '</option>').join('');
+      const explanation = hasRangeExercise(d.view) ? rangeExercise(d) :
+        math(d.view, d.estimate ||= estimateShare(d.view, reviewIndex));
       return '<span class="over">Hand review</span><h2>Your decision</h2><label>Decision <select data-review>' +
-        options + '</select></label><p>At this point you chose to ' + d.label + '.</p>' + math(d.view, d.estimate) +
+        options + '</select></label><p>At this point you chose to ' + d.label + '.</p>' + explanation +
         '<div class="actions">'+skillsFor(d.view).map(skill=>'<button class="btn" data-drill="'+skill+'">'+
           (skill==='price'?'Practise this call price on a fresh hand':'Practise counting winning rivers')+'</button>').join('')+
         '<button class="btn" data-ui="back">Back to result</button></div>';
@@ -263,8 +308,6 @@ const PracticeTable = (() => {
     root.addEventListener('change', event => {
       if (event.target.matches('[data-review]')) {
         reviewIndex = Number(event.target.value);
-        const d = decisions[reviewIndex];
-        d.estimate ||= estimateShare(d.view,reviewIndex);
         render('[data-review]');
       }
     });
@@ -273,6 +316,14 @@ const PracticeTable = (() => {
       if (!b) return;
       if (b.dataset.move) { take({type:b.dataset.move}); return; }
       const v = game.view(0);
+      if(b.dataset.prediction && reviewIndex !== null && !drill){
+        const d = decisions[reviewIndex];
+        if(!d.prediction && hasRangeExercise(d.view) && Object.hasOwn(predictions, b.dataset.prediction)){
+          d.prediction = b.dataset.prediction;
+          render('.feedback');
+        }
+        return;
+      }
       if(b.dataset.drill && reviewIndex!==null && skillsFor(decisions[reviewIndex].view).includes(b.dataset.drill)){
         drill={skill:b.dataset.drill,seed:randomSeed(),answer:null};
         render('h2');return;
@@ -290,7 +341,6 @@ const PracticeTable = (() => {
           render('[data-ui="hint"]'); break;
         case 'review':
           reviewIndex = decisions.length - 1;
-          decisions[reviewIndex].estimate ||= estimateShare(decisions[reviewIndex].view,reviewIndex);
           render('[data-review]'); break;
         case 'back': reviewIndex = null; render('[data-ui="review"]'); break;
         case 'next':

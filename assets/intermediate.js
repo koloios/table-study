@@ -266,7 +266,7 @@ const Intermediate = (() => {
       if (typeof CourseProgress!=='undefined' && CourseProgress.withLock) return CourseProgress.withLock(saveKey,apply);
       return apply();
     }
-    const onward = page==='ranges' ? ['#intermediate/streets',titles.streets] : ['#table/river','Try the river bluff lab'];
+    const onward = page==='ranges' ? ['#intermediate/streets',titles.streets] : ['#intermediate/value','Choose a river value bet'];
     let accepted=false, chosenSize, turnIndex;
     let blockerFound=false, predictionDone=false, lessonVisit;
     function render() {
@@ -288,7 +288,7 @@ const Intermediate = (() => {
       if (record.stage===2) {
         root.innerHTML=intro+'<section class="paper"><h2>Lesson complete</h2><p>'+
           (record.clean?'You completed the independent hand on your first attempt without a hint.':'You completed the independent hand with practice.')+
-          '</p><div class="actions"><a class="btn main" href="'+onward[0]+'">'+onward[1]+'</a><button class="btn" data-restart>Replay lesson</button></div></section>';
+          '</p><div class="actions"><a class="btn main" href="'+onward[0]+'">'+onward[1]+'</a>'+(page==='streets'?'<a class="btn" href="#table/river">Try the river bluff lab</a>':'')+'<button class="btn" data-restart>Replay lesson</button></div></section>';
         root.querySelector('[data-restart]').onclick=()=>guardProgress(()=>{
           record={stage:0,clean:true,attempt:record.attempt+1};
           accepted=false;save();render();

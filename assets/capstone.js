@@ -250,7 +250,7 @@ const Capstone = (() => {
           (target?button('Practise · '+target.label,'practice',true):'');
         panel='<span class="over">Hand complete</span><h2 tabindex="-1">'+result.title+'</h2><p>'+CardNotes.text(result.detail)+
           '</p><p>Net change for the hand · '+(result.net>0?'+':'')+result.net+' chips.</p><p class="calc">'+CardNotes.text(state.history.at(-1).explanation)+
-          '</p>'+summary+'<div class="actions">'+button('Review a decision','review',!target)+button('Deal a fresh hand','again')+(seat==='button'?'<a class="btn" href="#capstone/big-blind">Next · Defend the big blind</a>':'<a class="btn" href="#holdem">Continue on the course map</a>')+'<a class="btn" href="#table">Play at the Practice Table</a></div>';
+          '</p>'+summary+'<div class="actions">'+button('Review a decision','review',!target)+button('Deal a fresh hand','again')+(seat==='button'?'<a class="btn" href="#capstone/big-blind">Next · Defend the big blind</a>':'<a class="btn" href="#assessment">Next · Try three deals on your own</a>')+'<a class="btn" href="#table">Play at the Practice Table</a></div>';
       } else {
         const previous = state.history.at(-1);
         panel='<span class="over">Decision '+(state.history.length+1)+' of '+hand.decisionCount+'</span><h2 tabindex="-1">'+view.title+'</h2>'+

@@ -20,7 +20,7 @@ const context = vm.createContext({
   localStorage: {getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key,value)}
 });
 context.window.localStorage=context.localStorage;
-for (const name of ['poker', 'card-notes', 'flop-lesson', 'lessons', 'practice', 'progress', 'intermediate', 'strategy', 'big-blind', 'capstone', 'course']) {
+for (const name of ['poker', 'card-notes', 'flop-lesson', 'lessons', 'practice', 'progress', 'intermediate', 'strategy', 'big-blind', 'capstone', 'assessment', 'value-betting', 'course']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../assets', name + '.js'), 'utf8'), context);
 }
 function click(action, value = '') {
@@ -117,7 +117,7 @@ vm.runInContext(boot,oldEntry);
 const recovered=new URL(cachedLocation.href);
 assert.equal(recovered.hash,'#rivers/play');
 assert.equal(recovered.searchParams.get('mode'),'practice');
-assert.equal(recovered.searchParams.get('edition'),'big-blind');
+assert.equal(recovered.searchParams.get('edition'),'river-value');
 vm.runInContext(boot,oldEntry);
 assert.match(cachedApp.textContent,/Refresh/);
 // The reverse mix can also occur: a cached launcher opens a newer module.
@@ -184,7 +184,7 @@ context.location.hash='#holdem';
 changeRoute();
 assert.match(app.innerHTML,/6 of 7 lessons complete/);
 assert.match(app.innerHTML,/class="btn main" href="#flop-odds"/);
-for(const id of ['capstone','capstone/big-blind','preflop','hidden-hand','intermediate/ranges','intermediate/streets']){
+for(const id of ['capstone','capstone/big-blind','preflop','hidden-hand','intermediate/ranges','intermediate/streets','assessment','intermediate/value']){
   assert(app.innerHTML.includes('href="#'+id+'"'));
 }
 context.location.hash='#flop-odds';
@@ -254,16 +254,30 @@ const bigBlindKey='table-study.holdem-capstone.big-blind.v1';
 records.set(bigBlindKey,JSON.stringify({seed:3,actions:['4 more','Fold']}));
 for(const id of ['preflop','hidden-hand'])records.delete('table-study.foundations.v2.lesson.'+id);
 context.location.hash='#holdem';changeRoute();
-primaryLink('preflop','Start · Choose a preflop line');
+primaryLink('assessment','Play the three-deal assessment');
+// Exercise routing independently of the modules’ saved record formats.
+const assessmentModule=vm.runInContext('Assessment',context);
+const valueModule=vm.runInContext('ValueBetting',context);
+
+assessmentModule.status=()=>'resume';
+changeRoute();primaryLink('assessment','Resume the three-deal assessment');
 const rangeKey='table-study.intermediate.ranges.v1';
 records.set(rangeKey,JSON.stringify({stage:1,clean:true}));
+assessmentModule.status=()=>'new';
 changeRoute();primaryLink('intermediate/ranges','Resume · Read a weighted range');
+records.delete(rangeKey);
+assessmentModule.status=()=>'complete';
+changeRoute();primaryLink('preflop','Start · Choose a preflop line');
 for(const lesson of strategy.units){
   records.set('table-study.foundations.v2.lesson.'+lesson.id,JSON.stringify({seed:0,at:lesson.build(0).length,done:true}));
 }
 records.set(rangeKey,JSON.stringify({stage:2,clean:true}));
 changeRoute();primaryLink('intermediate/streets','Start · Size a bet and plan the turn');
 records.set('table-study.intermediate.streets.v1',JSON.stringify({stage:2,clean:true}));
+changeRoute();primaryLink('intermediate/value','Start · Choose a river value bet');
+valueModule.status=()=>'resume';
+changeRoute();primaryLink('intermediate/value','Resume · Choose a river value bet');
+valueModule.status=()=>'complete';
 changeRoute();primaryLink('table','Play at the Practice Table');
 context.location.hash='#preflop';changeRoute();
 primaryLink('hidden-hand','From one hand to a range');
