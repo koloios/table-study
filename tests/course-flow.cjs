@@ -20,7 +20,7 @@ const context = vm.createContext({
   localStorage: {getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key,value)}
 });
 context.window.localStorage=context.localStorage;
-for (const name of ['poker', 'card-notes', 'flop-lesson', 'lessons', 'practice', 'progress', 'intermediate', 'strategy', 'big-blind', 'capstone', 'assessment', 'value-betting', 'course']) {
+for (const name of ['poker', 'card-notes', 'flop-lesson', 'lessons', 'practice', 'progress', 'intermediate', 'strategy', 'big-blind', 'capstone', 'assessment', 'value-betting', 'mixed-river', 'course']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../assets', name + '.js'), 'utf8'), context);
 }
 function click(action, value = '') {
@@ -117,7 +117,7 @@ vm.runInContext(boot,oldEntry);
 const recovered=new URL(cachedLocation.href);
 assert.equal(recovered.hash,'#rivers/play');
 assert.equal(recovered.searchParams.get('mode'),'practice');
-assert.equal(recovered.searchParams.get('edition'),'river-value');
+assert.equal(recovered.searchParams.get('edition'),'mixed-river');
 vm.runInContext(boot,oldEntry);
 assert.match(cachedApp.textContent,/Refresh/);
 // The reverse mix can also occur: a cached launcher opens a newer module.
@@ -278,6 +278,16 @@ changeRoute();primaryLink('intermediate/value','Start · Choose a river value be
 valueModule.status=()=>'resume';
 changeRoute();primaryLink('intermediate/value','Resume · Choose a river value bet');
 valueModule.status=()=>'complete';
+changeRoute();primaryLink('intermediate/mixed-river','Start · Mixed river session');
+const mixedModule=vm.runInContext('MixedRiver',context);
+mixedModule.status=()=>'resume';
+changeRoute();primaryLink('intermediate/mixed-river','Resume · Mixed river session');
+context.location.hash='#intermediate';changeRoute();
+assert.match(app.innerHTML,/href="#intermediate\/mixed-river">Resume the session/);
+context.location.hash='#intermediate/mixed-river';changeRoute();
+assert.match(moduleRoot.innerHTML,/Decision 1 of 4/);
+context.location.hash='#holdem';
+mixedModule.status=()=>'complete';
 changeRoute();primaryLink('table','Play at the Practice Table');
 context.location.hash='#preflop';changeRoute();
 primaryLink('hidden-hand','From one hand to a range');

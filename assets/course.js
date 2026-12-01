@@ -2,10 +2,10 @@
 (() => {
   const app=document.querySelector('#app');
   // A cached entry page can still request the pre-release script URLs.
-  if(typeof CardNotes==='undefined' || typeof CardNotes.name!=='function' || typeof Course==='undefined' || typeof Course.riverHand!=='function' || typeof Strategy==='undefined' || typeof Capstone==='undefined' || typeof BigBlindHand==='undefined' || typeof Assessment==='undefined' || typeof ValueBetting==='undefined' || !Course.units.some(u=>u.id==='flop-odds')){
+  if(typeof CardNotes==='undefined' || typeof CardNotes.name!=='function' || typeof Course==='undefined' || typeof Course.riverHand!=='function' || typeof Strategy==='undefined' || typeof Capstone==='undefined' || typeof BigBlindHand==='undefined' || typeof Assessment==='undefined' || typeof ValueBetting==='undefined' || typeof MixedRiver==='undefined' || !Course.units.some(u=>u.id==='flop-odds')){
     const url=new URL(location.href);
-    if(url.searchParams.get('edition')!=='river-value'){
-      url.searchParams.set('edition','river-value');
+    if(url.searchParams.get('edition')!=='mixed-river'){
+      url.searchParams.set('edition','mixed-river');
       location.replace(url.href);
     } else app.textContent='The lesson files could not load. Refresh this page to try again.';
     return;
@@ -143,7 +143,7 @@
     document.title='Intermediate Hold’em · Table Study';
     app.innerHTML=`<section class="intro"><span class="over">Texas Hold’em / Intermediate</span>
       <h1>Think beyond your hand</h1><p>Start with the hands Mira could hold. Then choose a bet and plan what you’ll do when the board changes.</p><a href="#hidden-hand">Start with one exposed hand</a></section>
-      <div class="catalog intermediate-catalog"><section class="felt track-card"><span class="over">Unit 1 · Opponent ranges</span>
+      <div class="catalog"><section class="felt track-card"><span class="over">Unit 1 · Opponent ranges</span>
       <h2>What could Mira hold?</h2><p>Face the same price twice. See how blockers and Mira’s betting history change which cards can win for you.</p>
       <a class="btn main" href="#intermediate/ranges">${resumeLabel('ranges','Study the range')}</a></section>
       <section class="paper track-card"><span class="over">Unit 2 · Bet sizing</span><h2>Plan the next street</h2>
@@ -151,7 +151,10 @@
       <a class="btn" href="#intermediate/streets">${resumeLabel('streets','Play the flop')}</a></section>
       <section class="paper track-card"><span class="over">Unit 3 · River value bets</span><h2>Choose a river value bet</h2>
       <p>You have a made hand. Which worse hands would pay to see it? Change the price and compare the chips you earn.</p>
-      <a class="btn" href="#intermediate/value">${{new:'Play the river',resume:'Resume the lesson',complete:'Revisit the unit'}[ValueBetting.status()]}</a></section></div>
+      <a class="btn" href="#intermediate/value">${{new:'Play the river',resume:'Resume the lesson',complete:'Revisit the unit'}[ValueBetting.status()]}</a></section>
+      <section class="paper track-card"><span class="over">River practice</span><h2>Mixed river session</h2>
+      <p>Face a bet, then choose a bet size. Replay both river decisions and see what changes your answer.</p>
+      <a class="btn" href="#intermediate/mixed-river">${{new:'Play the session',resume:'Resume the session',complete:'Review the session'}[MixedRiver.status()]}</a></section></div>
       <p class="gameLinks"><a href="#table/river">Practise catching a river bluff</a> · <a href="#holdem">Revisit Foundations</a></p>`;
   }
   function bridge() {
@@ -230,9 +233,10 @@
     const strategyLessons=[
       ['preflop','Choose a preflop line'],['hidden-hand','From one hand to a range'],
       ['intermediate/ranges','Read a weighted range'],['intermediate/streets','Size a bet and plan the turn'],
-      ['intermediate/value','Choose a river value bet']
+      ['intermediate/value','Choose a river value bet'],['intermediate/mixed-river','Mixed river session']
     ].map(([id,title])=>{
-      const stage=id==='intermediate/value'?{new:0,resume:1,complete:2}[ValueBetting.status()]:
+      const sessionModule={'intermediate/value':ValueBetting,'intermediate/mixed-river':MixedRiver}[id];
+      const stage=sessionModule?{new:0,resume:1,complete:2}[sessionModule.status()]:
         id.startsWith('intermediate/')?Intermediate.status(id.split('/')[1]).stage:
         saved[id]?.done?2:saved[id]?.at?1:0;
       return {id,title,stage,label:(stage===1?'Resume':'Start')+' · '+title};
@@ -364,6 +368,10 @@
         nav.textContent='Course map';nav.href='#holdem';
         document.title='Three-deal assessment · Table Study';
         app.innerHTML='<div class="course-module"></div>';Assessment.mount(app.firstElementChild);
+      }
+      else if(page==='intermediate/mixed-river'){
+        nav.textContent='Intermediate Hold’em';nav.href='#intermediate';
+        app.innerHTML='<div class="course-module"></div>';MixedRiver.mount(app.firstElementChild,group);
       }
       else if(page==='intermediate/value'){
         nav.textContent='Intermediate Hold’em';nav.href='#intermediate';

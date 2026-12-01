@@ -93,6 +93,7 @@ const staleNext = b.querySelector('[data-next]').onclick;
 other.mount(a);
 next(a);
 assert.equal(lesson.status(),'complete');
+assert.match(a.innerHTML,/class="btn main" href="#intermediate\/mixed-river"/);
 assert.match(a.innerHTML,/href="#table"/);
 assert.match(a.innerHTML,/worked through the fresh hand/);
 a.querySelector('[data-replay]').onclick();

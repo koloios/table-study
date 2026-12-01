@@ -127,8 +127,8 @@ const ValueBetting = (() => {
       if (stage === 3) {
         root.innerHTML = intro + '<section class="paper"><h2 tabindex="-1" data-focus>Lesson complete</h2><p>' +
           (record.clean ? 'You read the fresh hand on your first prediction.' : 'You worked through the fresh hand and its calling range.') +
-          ' At the practice table, look for a river where you act last. Before betting, name a weaker hand that would pay your price.</p>' +
-          '<div class="actions"><a class="btn main" href="#table">Play at the practice table</a><button class="btn" data-replay>Replay with a new hand</button></div></section>';
+          ' In the mixed session, you will face a river bet and then choose a price of your own.</p>' +
+          '<div class="actions"><a class="btn main" href="#intermediate/mixed-river">Play the mixed river session</a><a class="btn" href="#table">Play at the practice table</a><button class="btn" data-replay>Replay with a new hand</button></div></section>';
         root.querySelector('[data-replay]').onclick = () => change({...opening(), attempt:attempt+1});
       } else {
         const deal = fresh ? independent[attempt % independent.length] : guided;

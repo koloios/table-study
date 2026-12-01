@@ -36,6 +36,8 @@ After lesson 7, play two four-handed capstones in order. [Play from the button](
 
 [Choose a river value bet](https://koloios.github.io/table-study/#intermediate/value) starts with a made hand. Predict which weaker hands will call, compare checking with two bet sizes, and see how each result contributes to the average chips earned. A second opponent profile changes what callers will pay.
 
+The [mixed river session](https://koloios.github.io/table-study/#intermediate/mixed-river) alternates between facing a bet and choosing a value bet. Choose the best play and estimate the average return from a specified call or bet. Revisit the first hand at a different price, then the second hand with one caller changed. Each decision saves independently, so you can resume or review all four first attempts.
+
 [Bridge Foundations](https://koloios.github.io/table-study/#bridge/play) begins with South declaring one no-trump. Identify the opening leader, play a three-trick ending from South and dummy, then solve a fresh ending with the winners in different seats. The pilot assumes the auction has finished.
 
 ## Running the site
@@ -52,11 +54,10 @@ Open `index.html` directly or serve the repository root with a static web server
 | Foundations to Intermediate | [From one hand to a range](https://koloios.github.io/table-study/#hidden-hand) keeps the board and price fixed while changing what is known about Mira’s hand. A fresh checkpoint leads into the weighted-range unit. |
 | Preflop strategy | [Choose a preflop line](https://koloios.github.io/table-study/#preflop) compares the same suited connectors in the cutoff, on the button and facing a raise. Decisions use four seats, 100-big-blind stacks and explicit opponent assumptions. |
 | River value betting | [Choose a river value bet](https://koloios.github.io/table-study/#intermediate/value) compares checking and two sizes under stated calling assumptions. |
+| Mixed river session | [Play four decisions](https://koloios.github.io/table-study/#intermediate/mixed-river) to compare the effect of a new price with the effect of a changed calling range. |
 | Hand review to targeted practice | [Coached table](https://koloios.github.io/table-study/#table) reviews offer drills based on the street and cost of the selected decision. The exercise uses a separate exposed deal. |
 
 **Release checks for one maintainer.** GitHub Actions runs `node --test tests/*.cjs` on pull requests and pushes to main. The tests enumerate legal rivers, exercise lesson navigation and reloads, and check that practice reviews only show information available at the selected decision. Play the changed path with a keyboard before releasing. The core site runs on static GitHub Pages.
-
-**Next proposed milestone.** Add a short mixed river session after Intermediate. Alternate between facing a bet and choosing a value bet. Ask the learner to identify whose decision it is, name the relevant range, and predict the chip result before revealing the calculation. A replay should change either the price or one opponent response so the learner can see which assumption changes the decision.
 
 **Later options.** Expand Bridge from short endings to a guided no-trump deal. Evaluate Jev or Laya as a separate experiment using identical deals and swapped seats. Compare decision quality, response time, memory and hosting cost against the current opponent before committing to an integration.
 
