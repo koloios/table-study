@@ -30,7 +30,7 @@ function submit(form,values){
   data.getAll=k=>values[k]||[];
   form.onsubmit({target:data,preventDefault(){}});
 }
-const rangeKey='table-study.intermediate.ranges.v1';
+const rangeKey='table-study.intermediate.ranges.v2';
 const positions=new Set();
 for(const stage of [0,1]){
   const deal=I.rangeDeals[stage];
@@ -61,7 +61,7 @@ for(const stage of [0,1]){
 }
 assert.deepEqual(Array.from(positions).sort(),[0,1,2]);
 
-const streetKey='table-study.intermediate.streets.v1';
+const streetKey='table-study.intermediate.streets.v2';
 for(const stage of [0,1]){
   const deal=I.streetDeals[stage], root=element();
   records.set(streetKey,JSON.stringify({stage,clean:true}));

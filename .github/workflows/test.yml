@@ -14,3 +14,7 @@ jobs:
         with:
           node-version: 24
       - run: node --test tests/*.cjs
+      - name: Install the browser test driver
+        run: npm install --prefix "$RUNNER_TEMP/table-study-tests" --no-save --ignore-scripts playwright-core@1.57.0
+      - name: Check learner paths in Chrome
+        run: NODE_PATH="$RUNNER_TEMP/table-study-tests/node_modules" node --test tests/browser/*.cjs

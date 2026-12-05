@@ -9,6 +9,7 @@
 <div id="dealer-drill"></div>
 <p><a href="https://www.pokerstars.com/poker/learn/news/how-to-deal-a-poker-hand/">PokerStars Learn · Dealing at a home game</a></p>
 </details><details id="course-map"><summary>Hold’em Foundations</summary><p>This coached hand brings together the table order, showdowns, drawing odds and call prices from the course. Try an independent decision after the guided hand.</p><p><a href="../index.html#home">Open the course map</a> · <a href="../index.html#review">Return to the review lesson</a></p></details><details><summary>Design references</summary><p>The hand and practice sequence were written for this prototype. PokerStars Learn informs the selection of table skills, MIT’s poker lectures connect bets to pot odds, and Seeing Theory inspired the repeated sampling exercise.</p><p><a href="https://www.pokerstars.com/poker/learn/course/the-basics/">PokerStars Learn · Basics</a> · <a href="https://ocw.mit.edu/courses/15-s50-poker-theory-and-analytics-january-iap-2015/resources/lecture-notes/">MIT · Poker Theory and Analytics</a> · <a href="https://seeing-theory.brown.edu/basic-probability/index.html">Seeing Theory · Basic Probability</a></p></details></div></main></div>
+<script src="../assets/progress.js?v=course-review"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s);
@@ -78,10 +79,10 @@ function mathForStep(expanded) {
   }
   return '';
 }
-const walkKey='table-study.guided-hand.v1';
-let finished=false;
+const walkKey='table-study.guided-hand.v2';
+let finished=false, revision=0;
 function saveHand() {
-  const json=JSON.stringify({current:snapshot(), history:history.slice(-40)});
+  const json=JSON.stringify({revision:++revision,current:snapshot(), history:history.slice(-40)});
   for (const name of ['sessionStorage','localStorage']) {
     try {window[name].setItem(walkKey,json);} catch {}
   }
@@ -96,17 +97,42 @@ function validHand(s) {
     typeof s.finished==='boolean' && (!s.finished||s.step===11);
 }
 function restore(s){({step,countPart,beat,price,decision,river,hits,trials,recent,prediction,finished}=s);}
-function resumeHand() {
-  for(const name of ['sessionStorage','localStorage']) {
+function readHand(key) {
+  let latest=null;
+  for(const name of ['localStorage','sessionStorage']) {
     try {
-      const s=JSON.parse(window[name].getItem(walkKey));
-      if(!validHand(s?.current))continue;
-      history=Array.isArray(s.history)?s.history.slice(-40).filter(validHand):[];
-      restore(s.current);break;
+      const saved=JSON.parse(window[name].getItem(key));
+      if(!validHand(saved?.current))continue;
+      const version=Number.isSafeInteger(saved.revision) && saved.revision>=0?saved.revision:0;
+      if(!latest || version>latest.revision)latest={...saved,revision:version};
     } catch {}
   }
+  return latest;
 }
-function render(focus=true){
+function latestHand() {
+  // Older open tabs still write v1. Only consult it until the first new-format save.
+  return readHand(walkKey) ?? readHand('table-study.guided-hand.v1');
+}
+function resumeHand(saved) {
+  if(!saved)return;
+  history=Array.isArray(saved.history)?saved.history.slice(-40).filter(validHand):[];
+  revision=saved.revision;
+  restore(saved.current);
+}
+function updateHand(action) {
+  const seen=revision;
+  function apply() {
+    const latest=latestHand();
+    if(latest && latest.revision>revision) {
+      resumeHand(latest);render(true,false);
+      feedback('Another tab updated this hand. Continue from the saved step.');
+      return;
+    }
+    if(seen===revision)action();
+  }
+  return typeof CourseProgress==='undefined'?apply():CourseProgress.withLock(walkKey,apply);
+}
+function render(focus=true,persist=true){
 const expanded = document.querySelector('.work[open]')?.dataset.step === String(step);
 const ch=chapter();$('#nav').innerHTML=chapters.map((v,i)=>'<button data-cmd="jump'+i+'" '+(i===ch?'aria-current="step"':'')+'><span class="index">0'+(i+1)+'</span>'+v+'</button>').join('');
 table();let body='',actions='';
@@ -138,7 +164,7 @@ case 11:body='Same four seats, fresh practice stacks. The button has moved clock
 if(finished){body='Mira leads the new hand. You followed a full deal, priced a draw and tested your probability with repeated rivers.';actions='<a class="btn main" href="../index.html#review/independent">Continue to the independent hand</a>'+btn('Replay the hand','restart');}
 $('#lesson').innerHTML='<div class="kicker">Guided hand / '+chapters[ch]+'</div><h2 tabindex="-1">'+(finished?'Hand complete':titles[step])+'</h2><p>'+body+'</p><div class="actions">'+actions+'</div><div class="feedback" role="status" id="feedback"></div>'+mathForStep(expanded);
 $('#progress').textContent='Step '+(step+1)+' of '+titles.length;$('#back').disabled=!history.length;
-saveHand();
+if(persist)saveHand();
 if(focus)$('#lesson h2').focus({preventScroll:true});
 }
 function snapshot(){return {step,countPart,beat,price,decision,river,hits,trials,recent:recent.slice(),prediction,finished}}
@@ -146,6 +172,7 @@ function go(n){history.push(snapshot());finished=false;step=n;if(n===7)countPart
 function draw(){return pool[Math.floor(Math.random()*pool.length)]}
 function feedback(s){$('#feedback').textContent=s}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cmd]');if(!b)return;const c=b.dataset.cmd;
+updateHand(()=>{
 if(c.startsWith('jump')){const n=starts[Number(c.slice(4))];if(n!==step)go(n);return}
 if(c==='countNine'||c==='countPool'){history.push(snapshot());countPart=c==='countNine'?1:2;render();return}
 if(c.startsWith('wrong')){feedback(({wrongMira:'Mira has the button. Start at your BB marker and move one seat clockwise.',wrongYou:'Your big blind starts the pot. The player on your left gets the first decision.',wrongFlop:'Start at Mira’s dealer button and move clockwise to the first player still holding cards.',wrongPool:'Start with 52 cards. Subtract only those you can identify: 2 + 4 + 2. The folded cards are face down.',wrongCount:'Count the two hearts in your hand and the two on the board. Subtract those four from 13.',wrongNext:'Find Ivo’s BB marker. Move one seat clockwise from Ivo.'})[c]);return}
@@ -158,7 +185,7 @@ if(c==='call'||c==='fold'){history.push(snapshot());decision=c==='call'?'Call':'
 if(c==='other'){history.push(snapshot());price=price===2?8:2;river='';step=8;render();return}
 if(c.startsWith('guess')){prediction=Number(c.slice(5));river='';render();return}
 if(c.startsWith('sim')){for(let i=0;i<Number(c.slice(3));i++){river=draw();const hit=river.endsWith('♥');hits+=Number(hit);trials++;recent.push(hit);if(recent.length>24)recent.shift()}render();feedback('Dealt '+c.slice(3)+' rivers. '+hits+' flushes in '+trials+' trials.');return}
-});
+});});
 // The physical-deck prompts progress separately from the simulated player hand.
 const dealerPrompts = [
   ['Shuffle on the table', 'Split the face-down deck into two roughly equal packets. Rest them on the table with the inner corners close. Lift those corners slightly with your thumbs and release small groups from each side so they interleave. Push the packets together and square the edges. Repeat the shuffle several times, keeping the faces hidden.', ['I’ve shuffled'], 0],
@@ -195,6 +222,6 @@ document.querySelector('#dealer-drill').addEventListener('click', event => {
 renderDealer();
 if(location.hash === '#dealer-practice') document.querySelector('#dealer-practice').open = true;
 if(new URLSearchParams(location.search).get('course')==='review') $('#map-link').href='../index.html#review';
-$('#back').onclick=()=>{const s=history.pop();if(!s)return;restore(s);render()};
-resumeHand();render(false);
+$('#back').onclick=()=>updateHand(()=>{const s=history.pop();if(!s)return;restore(s);render()});
+resumeHand(latestHand());render(false,false);
 </script></body></html>

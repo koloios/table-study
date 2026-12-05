@@ -20,9 +20,10 @@ function openTable(betStreet='turn'){
   const mount=vm.runInContext('PracticeTable.mount',box);
   mount(app,'table',code=>'<i>'+code+'</i>');
   function click(dataset){events.click({target:{closest:()=>({dataset})}});}
+  function bet(chips){events.submit({preventDefault(){},target:{matches:()=>true,reportValidity:()=>true,elements:{amount:{valueAsNumber:chips}}}});}
   function opponent(){assert(timer);const fn=timer;timer=null;fn();}
   function select(index){events.change({target:{matches:s=>s==='[data-review]',value:String(index)}});}
-  return {root,click,opponent,select,engine:vm.runInContext('HeadsUp',box)};
+  return {root,click,bet,opponent,select,engine:vm.runInContext('HeadsUp',box)};
 }
 let page=openTable();
 page.click({move:'call'});page.opponent();page.opponent(); // preflop and flop checks
@@ -54,6 +55,16 @@ page.click({ui:'back'});
 page.click({ui:'next'});
 assert.match(page.root.innerHTML,/Hand 2/);
 assert.equal(records.size,0);
+
+// On hand two the learner is the big blind. Mira's last action can belong
+// to a completed street, even though it is still the latest history entry.
+page.opponent(); // Mira limps, the big blind has the option.
+assert.match(page.root.innerHTML,/<h2>Your turn<\/h2><p>Mira called 1\./);
+page.click({move:'check'});
+assert.match(page.root.innerHTML,/The flop is dealt\. You act first\./);
+page.bet(2); page.opponent();
+assert.match(page.root.innerHTML,/The turn is dealt\. You act first\./);
+assert.doesNotMatch(page.root.innerHTML,/<h2>Your turn<\/h2><p>Mira called 2\./);
 
 function reachRiver(betStreet) {
   const page = openTable(betStreet);

@@ -2,10 +2,10 @@
 (() => {
   const app=document.querySelector('#app');
   // A cached entry page can still request the pre-release script URLs.
-  if(typeof CardNotes==='undefined' || typeof CardNotes.name!=='function' || typeof Course==='undefined' || typeof Course.riverHand!=='function' || typeof Strategy==='undefined' || typeof Capstone==='undefined' || typeof BigBlindHand==='undefined' || typeof Assessment==='undefined' || typeof ValueBetting==='undefined' || typeof MixedRiver==='undefined' || !Course.units.some(u=>u.id==='flop-odds')){
+  if(typeof CardNotes==='undefined' || typeof CardNotes.name!=='function' || typeof Course==='undefined' || typeof Course.riverHand!=='function' || typeof Strategy==='undefined' || typeof Capstone==='undefined' || typeof BigBlindHand==='undefined' || typeof Assessment==='undefined' || typeof ValueBetting==='undefined' || typeof MixedRiver==='undefined' || typeof RiverRead==='undefined' || !Course.units.some(u=>u.id==='flop-odds')){
     const url=new URL(location.href);
-    if(url.searchParams.get('edition')!=='mixed-river'){
-      url.searchParams.set('edition','mixed-river');
+    if(url.searchParams.get('edition')!=='river-read'){
+      url.searchParams.set('edition','river-read');
       location.replace(url.href);
     } else app.textContent='The lesson files could not load. Refresh this page to try again.';
     return;
@@ -137,8 +137,8 @@
   }
   function intermediate() {
     const resumeLabel=(id,verb)=>{
-      const {stage}=Intermediate.status(id);
-      return stage===2?'Revisit the unit':stage===1?'Resume independent hand':verb;
+      const {stage,step}=Intermediate.status(id);
+      return stage===2?'Revisit the unit':stage===1?'Resume independent hand':step?'Resume guided hand':verb;
     };
     document.title='Intermediate Hold’em · Table Study';
     app.innerHTML=`<section class="intro"><span class="over">Texas Hold’em / Intermediate</span>
@@ -154,7 +154,9 @@
       <a class="btn" href="#intermediate/value">${{new:'Play the river',resume:'Resume the lesson',complete:'Revisit the unit'}[ValueBetting.status()]}</a></section>
       <section class="paper track-card"><span class="over">River practice</span><h2>Mixed river session</h2>
       <p>Face a bet, then choose a bet size. Replay both river decisions and see what changes your answer.</p>
-      <a class="btn" href="#intermediate/mixed-river">${{new:'Play the session',resume:'Resume the session',complete:'Review the session'}[MixedRiver.status()]}</a></section></div>
+      <a class="btn" href="#intermediate/mixed-river">${{new:'Play the session',resume:'Resume the session',complete:'Review the session'}[MixedRiver.status()]}</a>
+      <p>Then read a fresh hand from Mira’s betting history and decide what would change your play.</p>
+      <a class="btn" href="#intermediate/river-read">${RiverRead.status()==='complete'?'Review your river read':'Read an unfamiliar river'}</a></section></div>
       <p class="gameLinks"><a href="#table/river">Practise catching a river bluff</a> · <a href="#holdem">Revisit Foundations</a></p>`;
   }
   function bridge() {
@@ -233,11 +235,12 @@
     const strategyLessons=[
       ['preflop','Choose a preflop line'],['hidden-hand','From one hand to a range'],
       ['intermediate/ranges','Read a weighted range'],['intermediate/streets','Size a bet and plan the turn'],
-      ['intermediate/value','Choose a river value bet'],['intermediate/mixed-river','Mixed river session']
+      ['intermediate/value','Choose a river value bet'],['intermediate/mixed-river','Mixed river session'],['intermediate/river-read','Read an unfamiliar river']
     ].map(([id,title])=>{
-      const sessionModule={'intermediate/value':ValueBetting,'intermediate/mixed-river':MixedRiver}[id];
+      const sessionModule={'intermediate/value':ValueBetting,'intermediate/mixed-river':MixedRiver,'intermediate/river-read':RiverRead}[id];
+      const unitStatus=!sessionModule && id.startsWith('intermediate/')?Intermediate.status(id.split('/')[1]):null;
       const stage=sessionModule?{new:0,resume:1,complete:2}[sessionModule.status()]:
-        id.startsWith('intermediate/')?Intermediate.status(id.split('/')[1]).stage:
+        unitStatus?(unitStatus.stage || Number(Boolean(unitStatus.step))):
         saved[id]?.done?2:saved[id]?.at?1:0;
       return {id,title,stage,label:(stage===1?'Resume':'Start')+' · '+title};
     });
@@ -369,9 +372,10 @@
         document.title='Three-deal assessment · Table Study';
         app.innerHTML='<div class="course-module"></div>';Assessment.mount(app.firstElementChild);
       }
-      else if(page==='intermediate/mixed-river'){
+      else if(page==='intermediate/mixed-river' || page==='intermediate/river-read'){
         nav.textContent='Intermediate Hold’em';nav.href='#intermediate';
-        app.innerHTML='<div class="course-module"></div>';MixedRiver.mount(app.firstElementChild,group);
+        const session=page==='intermediate/river-read'?RiverRead:MixedRiver;
+        app.innerHTML='<div class="course-module"></div>';session.mount(app.firstElementChild,group);
       }
       else if(page==='intermediate/value'){
         nav.textContent='Intermediate Hold’em';nav.href='#intermediate';

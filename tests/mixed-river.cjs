@@ -97,3 +97,26 @@ privateTab.submit('bet','call','4');privateTab.mount();
 assert.equal(privateTab.lesson.status(),'resume');
 assert.match(privateTab.html(),/All three predictions match/);
 console.log('Four river decisions, single-change replays, exact EVs, first predictions and saved progress passed.');
+
+// Each kind of miss offers one fresh problem tied to the decision that produced it.
+for(const [i,overrides,title,answer] of [
+  [2,{read:'random',action:'call',chips:0},'Find the hands behind the bet',1],
+  [1,{read:'random'},'Separate checks from calls',1],
+  [0,{action:'fold'},'Compare your wins with the call price',1],
+  [1,{action:'check'},'Find the weaker callers',1],
+  [2,{chips:0},'Price one fresh call',0],
+  [3,{chips:0},'Count the chips when she folds',1]
+]) {
+  const answers=expected.map(([read,action,chips])=>({read,action,chips:Number(chips)}));
+  Object.assign(answers[i],overrides);
+  records.set(key,JSON.stringify({at:4,run:0,answers}));
+  const tab=openTab(storage);
+  assert(tab.html().includes('<h3>'+title+'</h3>'));
+  assert.equal((tab.html().match(/<form data-drill/g)||[]).length,1);
+  const submit=tab.root.querySelector('[data-drill]').onsubmit;
+  submit({preventDefault(){},target:new Map([['choice',String(answer)]])});
+  assert.match(tab.html(),/<strong>Correct\.<\/strong>/);
+  assert.doesNotMatch(tab.html(),/<form data-drill/);
+  tab.mount();
+  assert.match(tab.html(),/<strong>Correct\.<\/strong>/);
+}

@@ -20,7 +20,7 @@ const context = vm.createContext({
   localStorage: {getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key,value)}
 });
 context.window.localStorage=context.localStorage;
-for (const name of ['poker', 'card-notes', 'flop-lesson', 'lessons', 'practice', 'progress', 'intermediate', 'strategy', 'big-blind', 'capstone', 'assessment', 'value-betting', 'mixed-river', 'course']) {
+for (const name of ['poker', 'card-notes', 'flop-lesson', 'lessons', 'practice', 'progress', 'intermediate', 'strategy', 'big-blind', 'capstone', 'assessment', 'value-betting', 'mixed-river', 'river-read', 'course']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../assets', name + '.js'), 'utf8'), context);
 }
 function click(action, value = '') {
@@ -117,7 +117,7 @@ vm.runInContext(boot,oldEntry);
 const recovered=new URL(cachedLocation.href);
 assert.equal(recovered.hash,'#rivers/play');
 assert.equal(recovered.searchParams.get('mode'),'practice');
-assert.equal(recovered.searchParams.get('edition'),'mixed-river');
+assert.equal(recovered.searchParams.get('edition'),'river-read');
 vm.runInContext(boot,oldEntry);
 assert.match(cachedApp.textContent,/Refresh/);
 // The reverse mix can also occur: a cached launcher opens a newer module.
@@ -288,6 +288,8 @@ context.location.hash='#intermediate/mixed-river';changeRoute();
 assert.match(moduleRoot.innerHTML,/Decision 1 of 4/);
 context.location.hash='#holdem';
 mixedModule.status=()=>'complete';
+changeRoute();primaryLink('intermediate/river-read','Start · Read an unfamiliar river');
+vm.runInContext('RiverRead',context).status=()=>'complete';
 changeRoute();primaryLink('table','Play at the Practice Table');
 context.location.hash='#preflop';changeRoute();
 primaryLink('hidden-hand','From one hand to a range');

@@ -216,7 +216,9 @@ const PracticeTable = (() => {
 
     function actionPanel(v) {
       const last = v.history.at(-1);
-      const before = last && last.seat === 1 ? 'Mira ' + moveText(last) + '. ' : '';
+      let before = '';
+      if (last && last.street !== v.street) before = 'The '+v.street+' is dealt. You act first. ';
+      else if (last?.seat === 1) before = 'Mira ' + moveText(last) + '. ';
       const turn = v.legal.toCall ? 'It costs ' + v.legal.toCall + ' more to call.' : 'You can check for free.';
       const next = v.street === 'preflop' ? 'The dealer posts the small blind and acts first before the flop.'
         : 'The big blind acts first on the flop, turn and river.';

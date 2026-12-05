@@ -55,11 +55,20 @@ const Intermediate = (() => {
       pot, stack:deal.stack-wager, spr:(deal.stack-wager)/pot};
   }
 
+  function progressKey(page,version=2) { return 'table-study.intermediate.'+page+'.v'+version; }
   function status(page) {
     let record;
-    try { record = JSON.parse(localStorage.getItem('table-study.intermediate.'+page+'.v1')); } catch {}
-    return {stage:[0,1,2].includes(record?.stage) ? record.stage : 0, clean:record?.clean !== false,
+    try { record=JSON.parse(localStorage.getItem(progressKey(page)) ?? localStorage.getItem(progressKey(page,1))); } catch {}
+    const saved={stage:[0,1,2].includes(record?.stage) ? record.stage : 0, clean:record?.clean !== false,
       attempt:Number.isSafeInteger(record?.attempt) && record.attempt>=0 ? record.attempt : 0};
+    if (saved.stage<2) {
+      if (page==='ranges' && ['blocker','review'].includes(record?.step)) saved.step=record.step;
+      if (page==='streets' && ['review','prediction'].includes(record?.step) &&
+          [0,10,15].includes(record.size) && [0,1].includes(record.turn)) {
+        Object.assign(saved,{step:record.step,size:record.size,turn:record.turn});
+      }
+    }
+    return saved;
   }
 
   function field(id, label, options) {
@@ -242,12 +251,12 @@ const Intermediate = (() => {
     }
     let record = status(page);
     let persistent = true, renderVersion = 0;
-    const saveKey = 'table-study.intermediate.'+page+'.v1';
+    const saveKey = progressKey(page);
     function save() {
       if (!persistent) return;
       try { localStorage.setItem(saveKey,JSON.stringify(record)); } catch { persistent=false; }
     }
-    function guardProgress(action) {
+    function guardProgress(action, hint=false) {
       const version = renderVersion;
       function apply() {
         if (version!==renderVersion || root.isConnected===false) return;
@@ -255,7 +264,12 @@ const Intermediate = (() => {
           const latest = status(page);
           if (latest.stage!==record.stage || latest.attempt!==record.attempt) {
             record=latest;
-            accepted=false;
+            render();
+            return;
+          }
+          if (latest.step!==record.step || latest.turn!==record.turn || latest.size!==record.size) {
+            record=latest;
+            if (hint) action();
             render();
             return;
           }
@@ -267,16 +281,11 @@ const Intermediate = (() => {
       return apply();
     }
     const onward = page==='ranges' ? ['#intermediate/streets',titles.streets] : ['#intermediate/value','Choose a river value bet'];
-    let accepted=false, chosenSize, turnIndex;
-    let blockerFound=false, predictionDone=false, lessonVisit;
     function render() {
       renderVersion++;
-      const visit = (record.attempt || 0)+'/'+record.stage;
-      if (lessonVisit!==visit) {
-        lessonVisit=visit;
-        blockerFound=false;
-        predictionDone=false;
-      }
+      const accepted=['review','prediction'].includes(record.step);
+      const blockerFound=Boolean(record.step), predictionDone=record.step==='prediction';
+      const {size:chosenSize,turn:turnIndex}=record;
       const guided = record.stage===0;
       const index = guided ? 0 : 1;
       const deal = (page==='ranges'?rangeDeals:streetDeals)[index];
@@ -291,7 +300,7 @@ const Intermediate = (() => {
           '</p><div class="actions"><a class="btn main" href="'+onward[0]+'">'+onward[1]+'</a>'+(page==='streets'?'<a class="btn" href="#table/river">Try the river bluff lab</a>':'')+'<button class="btn" data-restart>Replay lesson</button></div></section>';
         root.querySelector('[data-restart]').onclick=()=>guardProgress(()=>{
           record={stage:0,clean:true,attempt:record.attempt+1};
-          accepted=false;save();render();
+          save();render();
         });
         return;
       }
@@ -319,18 +328,20 @@ const Intermediate = (() => {
             return guardProgress(()=>{
               const error=checkPrediction(deal,data);
               if (error) {markAssisted();root.querySelector('[data-error]').textContent=error;return;}
-              predictionDone=true;render();root.querySelector('[data-price-review]').focus();
+              record.step='prediction';save();render();root.querySelector('[data-price-review]').focus();
             });
           };
         } else root.querySelector('[data-next]').onclick=()=>guardProgress(()=>{
-          record.stage++;accepted=false;save();render();
+          record={stage:record.stage+1,clean:record.clean,attempt:record.attempt};save();render();
           root.querySelector('h1').setAttribute('tabindex','-1');root.querySelector('h1').focus();
         });
         const compare=root.querySelector('[data-other]');
-        if (compare) compare.onclick=()=>{turnIndex=1-turnIndex;render();root.querySelector('[data-other]').focus();};
+        if (compare) compare.onclick=()=>guardProgress(()=>{
+          record.turn=1-turnIndex;save();render();root.querySelector('[data-other]').focus();
+        });
         return;
       }
-      root.querySelector('[data-hint]').ontoggle=event=>{if(event.currentTarget.open) guardProgress(markAssisted);};
+      root.querySelector('[data-hint]').ontoggle=event=>{if(event.currentTarget.open) guardProgress(markAssisted,true);};
       root.querySelector('form').onsubmit=event=>{
         event.preventDefault();
         const data=new FormData(event.target);
@@ -344,15 +355,17 @@ const Intermediate = (() => {
           return;
         }
         if (findingBlocker) {
-          blockerFound=true;render();
+          record.step='blocker';save();render();
           const heading=root.querySelector('.decision-panel h2');
           heading.setAttribute('tabindex','-1');heading.focus();
           return;
         }
-        accepted=true;
-        chosenSize=Number(data.get('size'));
-        turnIndex=Math.random()<0.5 ? 0 : 1;
-        render();
+        record.step='review';
+        if(page==='streets') {
+          record.size=Number(data.get('size'));
+          record.turn=Math.random()<0.5 ? 0 : 1;
+        }
+        save();render();
         root.querySelector('[data-feedback]').focus();
       }
     }

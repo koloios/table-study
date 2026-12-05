@@ -117,16 +117,76 @@ const MixedRiver = (() => {
     return 'Only '+CardNotes.hand(s.deal.hands[2])+' changed its response to 24. It now '+(s.calls.large.includes(2)?'calls':'folds')+
       '. Betting 24 went from '+signed(previous.chips)+' to '+signed(s.chips)+' chips. Betting 8 still earns +28.';
   }
-  function summary(r) {
-    const count=r.answers.filter((a,i)=>allCorrect(spot(i,r.run%2===1),a)).length;
+  const drills={
+    callRange:{
+      title:'Find the hands behind the bet',
+      question:'On a fresh river Mira arrives with six hands. She bets two stronger hands and one missed draw. She checks the other three. You beat only the draw. Facing her bet, how often do you win?',
+      choices:['1 in 6','1 in 3','3 in 6'], answer:1,
+      why:'Three hands take the action you saw. You beat one of those three, so your chance is 1 ÷ 3.'
+    },
+    betRange:{
+      title:'Separate checks from calls',
+      question:'Mira checks four equally likely river hands. One strong pair calls your bet, one weaker pair calls, and two missed draws fold. You beat the weaker pair and both draws. If she calls, how often do you win?',
+      choices:['1 in 4','1 in 2','3 in 4'],answer:1,
+      why:'All four hands checked, but only the two pairs call. Against callers you win one time in two. Checking back would beat three of the four checking hands.'
+    },
+    callAction:{
+      title:'Compare your wins with the call price',
+      question:'You beat one of four equally likely betting hands. A call costs 8 and makes the final pot 40. What do you do?',
+      choices:['Fold','Call'],answer:1,
+      why:'The call needs 8 ÷ 40 = 20% wins. You win 25%, so a call earns ¼ × 40 − 8 = +2 chips.'
+    },
+    betAction:{
+      title:'Find the weaker callers',
+      question:'Mira checks a 20-chip river pot. Of three equally likely hands, one beats you and calls either size. The two you beat call 5 and fold to 15. Which play earns the most?',
+      choices:['Check back','Bet 5','Bet 15'],answer:1,
+      why:'Betting 5 earns (25 + 25 − 5) ÷ 3 = 15 chips. Checking earns about 13.33. Betting 15 loses both weaker callers and earns about 8.33.'
+    },
+    betChips:{
+      title:'Count the chips when she folds',
+      question:'You bet 8 into 20. Three hands are equally likely. One folds, one calls and loses, and one calls and wins. How much does your bet earn on average?',
+      choices:['+8 chips','About +13.33 chips','+16 chips'],answer:1,
+      why:'A fold earns the old pot of 20. A winning showdown earns 20 + 8, and a loss costs 8. The mean is (20 + 28 − 8) ÷ 3 ≈ +13.33 chips.'
+    },
+    callChips:{
+      title:'Price one fresh call',
+      question:'Mira bets 6 into 18. You win one showdown in three and never tie. Folding earns zero. How many chips does calling earn on average from here?',
+      choices:['+4 chips','+8 chips','+10 chips'],answer:0,
+      why:'The final pot is 18 + 6 + 6 = 30. You receive it one time in three and pay 6 every time. Calling earns 30 ÷ 3 − 6 = +4 chips.'
+    }
+  };
+  function focusDrill(r,spots) {
+    // Revisit the earliest prerequisite that did not hold across all four decisions.
+    for(const [field,target,skill] of [['read','read','Range'],['action','best','Action'],['chips','chips','Chips']]) {
+      const i=r.answers.findIndex((a,i)=>a[field]!==spots[i][target]);
+      if(i!==-1) {
+        const facingBet=spots[i].read==='bet';
+        const id=(facingBet?'call':'bet')+skill;
+        return {drill:drills[id],decision:i+1};
+      }
+    }
+    return null;
+  }
+  function practice(r,focus) {
+    if(!focus)return '';
+    const {drill,decision}=focus;
+    const answered=Number.isInteger(r.drillAnswer) && r.drillAnswer>=0 && r.drillAnswer<drill.choices.length;
+    return '<section><h3>'+drill.title+'</h3><p>One more try at the skill from decision '+decision+'.</p><p>'+drill.question+'</p>'+
+      (answered?'<p tabindex="-1" data-drill-feedback><strong>'+(r.drillAnswer===drill.answer?'Correct.':'You chose '+drill.choices[r.drillAnswer]+'.')+
+        '</strong> '+drill.why+'</p>':'<form data-drill class="intermediate-fields">'+options('choice','Your answer',drill.choices.map((label,i)=>[i,label]))+
+        '<button class="btn main">Check my answer</button></form>')+'</section>';
+  }
+  function summary(r,spots,focus) {
+    const count=r.answers.filter((a,i)=>allCorrect(spots[i],a)).length;
     return '<section class="paper"><h2 data-focus tabindex="-1">Session review</h2><p>All three predictions matched on '+count+' of 4 decisions.</p>'+
       r.answers.map((a,i)=>{
-        const s=spot(i,r.run%2===1);
+        const s=spots[i];
         return '<details><summary>Decision '+(i+1)+' · '+(s.read==='bet'?'Facing '+s.bet:'After a check')+' · '+
           (allCorrect(s,a)?'Correct':'Review')+'</summary><p>Your read: '+reads[a.read]+' Your play: '+names[a.action]+
           '. Your estimate for '+chipTarget(s)+': '+signed(a.chips)+' chips.</p>'+correctRead(s,a)+'<p>'+names[s.best]+' earns the most.</p>'+math(s)+
-          (i>=2?'<p>'+whatChanged(s,spot(i-2,r.run%2===1))+'</p>':'')+'</details>';
-      }).join('')+'<div class="actions"><a class="btn main" href="#table">Play at the Practice Table</a>'+
+          (i>=2?'<p>'+whatChanged(s,spots[i-2])+'</p>':'')+'</details>';
+      }).join('')+practice(r,focus)+'<div class="actions"><a class="btn'+(!focus||Number.isInteger(r.drillAnswer)?' main':'')+'" href="#intermediate/river-read">Read an unfamiliar river</a>'+
+      '<a class="btn" href="#table">Play at the Practice Table</a>'+
       '<button class="btn" data-replay>Replay with the starting assumptions reversed</button></div></section>';
   }
   function mount(root,group) {
@@ -147,7 +207,15 @@ const MixedRiver = (() => {
       const intro='<section class="intro"><a href="#intermediate">Intermediate Hold’em</a><h1>Mixed river session</h1>'+
         '<p>Play two river decisions, then revisit each with one change. Choose your play, then estimate the chips earned by the action named in the question.</p></section>';
       if (at===4) {
-        root.innerHTML=intro+summary(record);
+        const spots=answers.map((_,i)=>spot(i,replay));
+        const followup=focusDrill(record,spots);
+        root.innerHTML=intro+summary(record,spots,followup);
+        const drill=root.querySelector('[data-drill]');
+        if (drill) drill.onsubmit=event=>{
+          event.preventDefault();
+          const raw=new FormData(event.target).get('choice');
+          if (followup && followup.drill.choices.some((_,i)=>String(i)===raw)) return change({...record,drillAnswer:Number(raw)});
+        };
         root.querySelector('[data-replay]').onclick=()=>change(start(run+1));
       } else {
         const s=spot(at,replay), a=answers[at];
@@ -170,7 +238,7 @@ const MixedRiver = (() => {
           if (typeof raw==='string' && raw.trim() && validChoice(s,choice)) return change({...record,answers:[...answers,choice]});
         };
       }
-      if (focus) root.querySelector('[data-focus]').focus();
+      if (focus) (root.querySelector('[data-drill-feedback]') || root.querySelector('[data-focus]')).focus();
     }
     render();
   }
