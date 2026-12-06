@@ -227,7 +227,15 @@ test('A complete no-trump board resumes mid-trick and hands off to the independe
     }
   });
   await page.locator('[data-board-choice]').first().waitFor();
+  // Hold the same lock that another tab might be using during a write.
+  await page.evaluate(()=>new Promise(ready=>{
+    navigator.locks.request('table-study.bridge-course.v1.full-nt',()=>new Promise(release=>{
+      window.releaseBoardLock=release;ready();
+    }));
+  }));
   await button(page,'West').click();
+  assert.equal(await page.getByRole('heading',{name:'Who makes the opening lead?'}).count(),1);
+  await page.evaluate(()=>window.releaseBoardLock());
   await page.getByRole('heading',{name:'Plan your source of tricks'}).waitFor();
   await page.reload();await page.getByRole('heading',{name:'Plan your source of tricks'}).waitFor();
   await page.evaluate(async()=>{
@@ -269,6 +277,7 @@ test('A solo learner can finish both Bridge tracks, review the capstones and kee
         await page.getByRole('link',{name:/Start · Find another trick/}).click();
       }
       assert.equal(new URL(page.url()).hash,'#bridge/'+id);
+      await page.waitForFunction(id=>document.title===BridgeCourse.byId.get(id).title+' · Table Study' && document.querySelector('[data-study=answer]'),id);
       await page.evaluate(async id=>{
         const lesson=BridgeCourse.byId.get(id),key='table-study.bridge-course.v1.'+id;
         const press=async (el,k=key)=>{

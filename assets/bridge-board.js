@@ -375,13 +375,23 @@ const BridgeBoard = (() => {
   function mount(root,id,variant,onFinish,initialActions=[],onSave){
     if(!Object.hasOwn(boards,id))throw new RangeError('Unknown Bridge board.');
     let s=resume(id,variant,initialActions) || resume(id,variant);
+    let saving=false;
     function choose(choice){
+      if(saving)return;
       if(s.phase==='play' && s.hands[s.turn].includes(choice) && !legal(s.hands[s.turn],s.trick).includes(choice))choice='attempt:'+choice;
       if(!apply(s,choice)){
         root.querySelector('[role=status]').textContent=s.feedback?.explanation || 'Choose one of the available actions.';
         return;
       }
-      onSave?.([...s.actions]);render(true);
+      const saved=onSave?.([...s.actions]);
+      if(saved && typeof saved.then==='function'){
+        saving=true;
+        return saved.then(()=>{
+          saving=false;
+          if(root.isConnected!==false)render(true);
+        },error=>{saving=false;throw error;});
+      }
+      render(true);
     }
     function text(value){return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
     function render(focus=false){
