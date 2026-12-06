@@ -99,7 +99,7 @@ const Bridge = (() => {
     return initial();
   }
 
-  function mount(root) {
+  function mount(root,onComplete) {
     document.title = 'Play a no-trump ending · Table Study';
     function readRaw() {
       try { return localStorage.getItem(storageKey); } catch { return null; }
@@ -157,7 +157,7 @@ const Bridge = (() => {
     function prompt() {
       if (state.trick.length === 4) {
         if (progress.phase==='fresh' && pickedWinner) return '<h2 tabindex="-1">What decided this trick?</h2><p>You picked '+pickedWinner+'. Which rule gives that seat the next lead?</p><div class="actions">'+button('Highest card in the suit led','led')+button('Highest card in any suit','any')+button('Declarer leads after each trick','declarer')+'</div>';
-        if (state.finished.length === 0 || progress.phase==='fresh') return '<h2 tabindex="-1">Who leads the next trick?</h2><p>In no-trump the highest card in the led suit wins. Its player leads next.</p><div class="actions">'+seats.map(s=>button(s,s)).join('')+'</div>';
+        if (state.finished.length === 0 || progress.phase==='fresh') return '<h2 tabindex="-1">Who leads the next trick?</h2><p>'+(progress.phase==='guided'?'In no-trump the highest card in the led suit wins. Its player leads next.':'Choose the seat that won this trick.')+'</p><div class="actions">'+seats.map(s=>button(s,s)).join('')+'</div>';
         const w = winner(state.trick), winningCard = state.trick.find(p=>p.seat===w).card;
         return '<h2 tabindex="-1">'+w+' wins this trick</h2><p>The '+cardName(winningCard)+' is the highest card in the led suit.</p><div class="actions">'+
           button(state.finished.length===2 ? 'Count the contract' : 'Start the next trick','collect',true)+'</div>';
@@ -180,6 +180,7 @@ const Bridge = (() => {
         body = '<section class="panel"><span class="over">'+(progress.phase==='fresh'?'Independent checkpoint':'Guided hand')+'</span><h2 tabindex="-1">'+(made ? 'You made one no-trump' : 'The contract is down '+(7-state.ns))+'</h2><p>North–South won '+state.ns+' of thirteen tricks. The contract needed seven.</p><ol>'+history+'</ol>' +
           '<p>'+ (made ? 'Keeping a high card when partner already held the winning card let your side collect a later trick.' : 'Replay the ending. Keep separate winners in the two hands when your partnership already has the trick.')+'</p><div class="actions">'+
           (made ? button(progress.phase==='guided'?'Try a fresh checkpoint':'Try another checkpoint','fresh',true) : button('Replay this ending','replay',true))+
+          (progress.checkpointComplete?'<a class="btn main" href="#bridge/save-winner">Return to lesson 4</a>':'')+
           '<a class="btn" href="#bridge">Bridge course map</a></div></section>';
       } else {
         const mode = progress.phase === 'guided' ? 'Guided hand' : 'Independent checkpoint';
@@ -201,7 +202,7 @@ const Bridge = (() => {
       progress.actions.push(action);
       if (state.finished.length === 3 && state.ns >= 7) {
         if (progress.phase === 'guided') progress.guidedComplete = true;
-        else progress.checkpointComplete = true;
+        else {progress.checkpointComplete = true;onComplete?.();}
       }
       note = message;
       save();

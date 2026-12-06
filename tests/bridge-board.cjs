@@ -1,0 +1,155 @@
+'use strict';
+
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const B=require('../assets/bridge-board.js');
+const names=['North','East','South','West'];
+const ids=['full-nt','draw-trumps','defend','declare-board','defend-board'];
+const next=seat=>names[(names.indexOf(seat)+1)%4];
+const side=seat=>names.indexOf(seat)%2;
+const strength=c=>'23456789TJQKA'.indexOf(c[0]);
+function checkDeal(s){
+  assert.deepEqual(Object.values(s.hands).map(h=>h.length),[13,13,13,13]);
+  assert.equal(new Set(Object.values(s.hands).flat()).size,52);
+}
+function verifyRound(s){
+  const cards=s.tricks.flatMap(t=>t.plays.map(p=>p.card));
+  assert.equal(new Set(cards).size,52);
+  let leader=next(s.declarer);
+  const held=Object.fromEntries(names.map(seat=>[seat,s.tricks.flatMap(t=>t.plays.filter(p=>p.seat===seat).map(p=>p.card))]));
+  for (const t of s.tricks){
+    assert.equal(t.plays[0].seat,leader);
+    const suit=t.plays[0].card[1];
+    let winner=t.plays[0], top=-1;
+    for(const p of t.plays){
+      assert.equal(p.seat,leader);leader=next(leader);
+      const cards=held[p.seat];
+      assert(cards.includes(p.card));
+      if(cards.some(c=>c[1]===suit))assert.equal(p.card[1],suit);
+      cards.splice(cards.indexOf(p.card),1);
+      const rank=(p.card[1]===s.contract.slice(1)?30:p.card[1]===suit?15:0)+strength(p.card);
+      if(rank>top){top=rank;winner=p;}
+    }
+    assert.equal(t.winner,winner.seat);leader=winner.seat;
+  }
+  assert.equal(s.nsTricks,s.tricks.filter(t=>side(t.winner)===0).length);
+}
+function simulate(id,variant,branch,style){
+  const actions=[];let s=B.resume(id,variant);
+  checkDeal(s);
+  let normalAuctions=[],wrongRole=false;
+  for(let turn=0;s.phase!=='done';turn++){
+    assert(turn<90);
+    const p=B.panel(s);let choice;
+    switch(s.phase){
+      case 'auction':{
+        const bid=p.options.find(c=>c!=='Pass');
+        choice=(id==='declare-board' && branch!=='recovery') || (id==='defend-board' && branch==='recovery')?bid || 'Pass':'Pass';
+        if(branch==='partscore' && s.auction.length>0)choice='Pass';
+        break;
+      }
+      case 'leader':
+        checkDeal(s);
+        if(s.auction.length){
+          const calls=s.auction;
+          for(let i=1;i<calls.length;i++)assert.equal(calls[i].seat,next(calls[i-1].seat));
+          let best=-1;
+          const nonPass=calls.filter(a=>a.bid!=='Pass');
+          for(const a of nonPass){
+            const n=5*Number(a.bid[0])+['♣','♦','♥','♠','NT'].indexOf(a.bid.slice(1));
+            assert(n>best);best=n;
+          }
+          assert.deepEqual(calls.slice(-3).map(a=>a.bid),['Pass','Pass','Pass']);
+          const high=nonPass.at(-1);
+          assert.equal(s.contract,high.bid);
+          assert.equal(s.declarer,nonPass.find(a=>side(a.seat)===side(high.seat)&&a.bid.slice(1)===high.bid.slice(1)).seat);
+          normalAuctions.push(s.contract);
+        }
+        choice=next(s.declarer);break;
+      case 'plan':
+        assert.equal(s.tricks.length,0);assert.equal(s.trick.length,1);
+        choice=p.answer;break;
+      case 'midway':choice=p.answer;break;
+      case 'play':{
+        const legal=B.legal(s.hands[s.turn],s.trick);
+        const bad=s.hands[s.turn].find(c=>!legal.includes(c));
+        if(bad){
+          assert.equal(B.resume(id,variant,[...actions,bad]),null);
+          const attempt=B.resume(id,variant,[...actions,'attempt:'+bad]);
+          assert.deepEqual(attempt.hands,s.hands);
+          assert.equal(attempt.turn,s.turn);
+          assert.equal(attempt.decisions.at(-1).correct,false);
+          assert.equal(attempt.decisions.at(-1).skill,'turn');
+          assert.equal(B.resume(id,variant,[...actions,'attempt:'+bad,'attempt:'+bad]),null);
+        }
+        const expectedLead=!s.tricks.length && !s.trick.length && s.b.lead;
+        choice=legal.includes(expectedLead)?expectedLead:legal[(turn*style)%legal.length];
+        break;
+      }
+      case 'collect':choice='collect';break;
+      case 'score':
+        if(s.contract)verifyRound(s);
+        if(id.endsWith('-board'))choice=String(B.result(s).southScore);
+        else {
+          assert(!p.text.includes('score'));
+          const margin=B.result(s).declarerTricks-6-Number(s.contract[0]);
+          choice=margin<0?'Defeated':margin===0?'Made exactly':'Made with overtricks';
+        }
+        break;
+      case 'reassign':
+        wrongRole=true;choice='assigned';break;
+      default:assert.fail(s.phase);
+    }
+    actions.push(choice);
+    s=B.resume(id,variant,actions);assert(s);
+  }
+  const out=B.result(s);
+  assert.equal(out.skills.score,id.endsWith('-board')?true:undefined);
+  assert.equal(out.decisions.some(d=>d.skill==='turn'),true);
+  assert(out.decisions.filter(d=>d.skill==='defence' || d.skill==='plan').length>=2);
+  assert.deepEqual(out.actions,actions);
+  if(id==='defend-board')assert.equal(side(out.declarer),1);
+  if(id==='declare-board')assert.equal(out.declarer,'South');
+  assert.equal(wrongRole,branch==='recovery');
+  if(branch==='partscore')assert.equal(normalAuctions[0],variant?'2NT':'2♠');
+  if(branch==='recovery'){
+    assert.equal(out.skills.bid,false);
+    assert.equal(out.previousBoard.contract,id==='defend-board'?'1♦':null);
+  }
+  assert.deepEqual(B.result(B.resume(id,variant,actions)),out);
+}
+for(const id of ids)for(const v of [0,1]){
+  for(const style of [0,1,7]) simulate(id,v,'normal',style);
+  if(id.endsWith('-board'))simulate(id,v,'recovery',1);
+  if(id==='declare-board')simulate(id,v,'partscore',1);
+}
+assert.equal(B.points('3NT',9,false),400);
+assert.equal(B.points('3NT',9,true),600);
+assert.equal(B.points('2NT',9,false),150);
+assert.equal(B.points('4♥',8,true),-200);
+assert.equal(B.points('4♠',11,false),450);
+assert.equal(B.points('5♣',11,true),600);
+assert.equal(B.points(null,0,true),0);
+// The public UI hides all other seats before the opening lead, then shows
+// dummy but never the defending partner. Original, unsaved setups resume.
+const ctx=vm.createContext({});
+for(const f of ['card-notes','bridge-board'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets',f+'.js'),'utf8'),ctx);
+const mount=vm.runInContext('BridgeBoard.mount',ctx);
+function screen(id,variant,actions){
+  const root={innerHTML:'',querySelectorAll:()=>[],querySelector:()=>({focus(){}})};
+  mount(root,id,variant,()=>{},actions,()=>{});
+  return root.innerHTML;
+}
+const opening=screen('declare-board',0,[]);
+assert(opening.includes('Your call as South'));
+assert(!opening.includes('North · Dummy'));
+assert(!opening.includes('queen of spades'));
+const info=screen('defend',0,['North']);
+assert(info.includes('East · Dummy'));
+assert(!info.includes('North · Dummy'));
+assert(info.includes('Defend a full deal'));
+assert(info.includes('Suit led'));
+assert.equal(B.resume('full-nt',0,['Finish']),null);
+console.log('Full Bridge deals, auctions, unassisted recovery, legal play, trick totals, scoring and dummy visibility passed.');

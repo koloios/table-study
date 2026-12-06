@@ -1,8 +1,8 @@
 # Table Study
 
-[Course library](https://koloios.github.io/table-study/) · [Play Hold’em Foundations](https://koloios.github.io/table-study/#holdem) · [Practice Table](https://koloios.github.io/table-study/#table) · [Bridge Foundations pilot](https://koloios.github.io/table-study/#bridge)
+[Course library](https://koloios.github.io/table-study/) · [Play Hold’em Foundations](https://koloios.github.io/table-study/#holdem) · [Practice Table](https://koloios.github.io/table-study/#table) · [Bridge Foundations](https://koloios.github.io/table-study/#bridge)
 
-A self-paced browser course for someone sitting down to Texas Hold’em for the first time. Learn four-handed, play-chip Hold’em through a rotating table, showdowns and decisions about the price of seeing another card. Basic arithmetic is introduced where a player needs it.
+Self-paced browser courses for someone sitting down to Texas Hold’em or contract bridge for the first time. Learn four-handed, play-chip Hold’em through a rotating table, showdowns and decisions about the price of seeing another card. Basic arithmetic is introduced where a player needs it.
 
 ## Hold’em Foundations
 
@@ -40,7 +40,13 @@ The [mixed river session](https://koloios.github.io/table-study/#intermediate/mi
 
 [Read an unfamiliar river](https://koloios.github.io/table-study/#intermediate/river-read) follows a hand from the preflop raise to a river bet. Infer which hands bet from the earlier action and two stated betting frequencies. Commit to a read, a play and a change that would reverse the decision. The review works through the conditional probability, price and average chip return. A second board gives a different opponent profile and best play.
 
-[Bridge Foundations](https://koloios.github.io/table-study/#bridge/play) begins with South declaring one no-trump. Identify the opening leader, play a three-trick ending from South and dummy, then solve a fresh ending with the winners in different seats. The pilot assumes the auction has finished.
+### Contract Bridge
+
+[Start Bridge Foundations](https://koloios.github.io/table-study/#bridge). The 20-lesson route begins with one card and ends with two full deals as South. Play the original three-trick ending in lesson 4. Learn to develop winners and reach dummy, rehearse a complete no-trump deal, then play suit contracts and defend before beginning the auction and scoring units. Each lesson offers a guided decision, a changed situation and a fresh check. A missed check leads to a practice decision on the same skill.
+
+The capstones take you from an auction through all thirteen tricks and the duplicate score. The local players use simple teaching agreements and cardplay rules. An alternate bid changes the contract played. If it takes you out of the assessed role, finish the resulting board, then play a separate assigned board in the required seat. The review preserves the first choices and explains what was knowable at the table.
+
+[Intermediate Bridge](https://koloios.github.io/table-study/#bridge/intermediate) has eight units on developing an extra trick, suit breaks, entries, trump timing, defensive signals, constructive and competitive bidding, and a mixed assessment. [Read the complete syllabus](docs/bridge-syllabus.md).
 
 ## Running the site
 
@@ -60,9 +66,9 @@ Open `index.html` directly or serve the repository root with a static web server
 | Independent river read | [Play the unfamiliar hand](https://koloios.github.io/table-study/#intermediate/river-read) to decide when a pair can catch a bluff and which assumption would change the call. |
 | Hand review to targeted practice | [Coached table](https://koloios.github.io/table-study/#table) reviews offer drills based on the street and cost of the selected decision. The exercise uses a separate exposed deal. |
 
-**Release checks for one maintainer.** GitHub Actions runs `node --test tests/*.cjs` on pull requests and pushes to main. The tests enumerate legal rivers, exercise lesson navigation and reloads, and check that practice reviews only show information available at the selected decision. GitHub Actions also runs Chrome checks for turn announcements, multi-tab saves, lesson reloads and the river-read handoff. With Google Chrome installed, run these locally with `npm install --prefix /tmp/table-study-tests --no-save --ignore-scripts playwright-core@1.57.0` followed by `NODE_PATH=/tmp/table-study-tests/node_modules node --test tests/browser/*.cjs`. The core site runs on static GitHub Pages.
+**Release checks for one maintainer.** GitHub Actions runs `node --test tests/*.cjs` on pull requests and pushes to main. The tests enumerate legal rivers, exercise lesson navigation and reloads, and check that practice reviews only show information available at the selected decision. GitHub Actions also runs Chrome checks for turn announcements, multi-tab saves, lesson reloads the river-read handoff and complete Bridge learning paths. With Google Chrome installed, run these locally with `npm install --prefix /tmp/table-study-tests --no-save --ignore-scripts playwright-core@1.57.0` followed by `NODE_PATH=/tmp/table-study-tests/node_modules node --test tests/browser/*.cjs`. The core site runs on static GitHub Pages.
 
-**Later options.** Expand Bridge from short endings to a guided no-trump deal. Evaluate Jev or Laya as a separate experiment using identical deals and swapped seats. Compare decision quality, response time, memory and hosting cost against the current opponent before committing to an integration.
+**Later options.** Evaluate Jev or Laya as a separate experiment using identical deals and swapped seats. Compare decision quality, response time, memory and hosting cost against the current opponent before committing to an integration.
 
 ## Design references
 

@@ -716,3 +716,27 @@ button.seat.me { color: var(--ink); }
 .draw-paths li i { display: block; height: 5px; margin-top: 4px; background: var(--green); }
 .draw-paths li:last-child i { background: var(--sub); }
 .bet-context { border-top: 1px solid #658677; padding-top: 12px; }
+
+.bridge-continue { margin-bottom:20px; padding:clamp(22px,4vw,42px); }
+.bridge-continue h2 { margin:.25em 0; }
+.bridge-continue p { max-width:62ch; }
+.bridge-sections { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr)); gap:16px; }
+.bridge-section h2 { font-size:clamp(26px,2.6vw,34px); }
+.bridge-section ol { padding-left:1.65em; }
+.bridge-section li { margin:.6em 0; padding-left:.2em; }
+.bridge-section small { display:block; color:var(--sub); }
+.bridge-choices { display:grid; gap:8px; margin:16px 0; }
+.bridge-choices .btn { text-align:left; white-space:normal; }
+.bridge-choices button:disabled { opacity:.65; }
+.bridge-situation p { font-size:1.1rem; line-height:1.65; }
+.bridge-reference { margin-top:18px; }
+.bridge-reference section { margin-top:18px; }
+.bridge-evidence { list-style:none; padding:0; max-width:38em; }
+.bridge-evidence li { display:flex; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); padding:8px 0; }
+.bridge-compass { display:grid; grid-template: auto auto auto / minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); gap:6px; border:1px solid #789884; border-radius:32%; margin:20px 0; padding:10px; }
+.bridge-seat { text-align:center; align-self:center; }
+.bridge-seat small { display:block; }
+.seat-north { grid-area:1/2; }
+.seat-east { grid-area:2/3; }
+.seat-south { grid-area:3/2; }
+.seat-west { grid-area:2/1; }

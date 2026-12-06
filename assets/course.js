@@ -2,10 +2,10 @@
 (() => {
   const app=document.querySelector('#app');
   // A cached entry page can still request the pre-release script URLs.
-  if(typeof CardNotes==='undefined' || typeof CardNotes.name!=='function' || typeof Course==='undefined' || typeof Course.riverHand!=='function' || typeof Strategy==='undefined' || typeof Capstone==='undefined' || typeof BigBlindHand==='undefined' || typeof Assessment==='undefined' || typeof ValueBetting==='undefined' || typeof MixedRiver==='undefined' || typeof RiverRead==='undefined' || !Course.units.some(u=>u.id==='flop-odds')){
+  if(typeof CardNotes==='undefined' || typeof CardNotes.name!=='function' || typeof Course==='undefined' || typeof Course.riverHand!=='function' || typeof Strategy==='undefined' || typeof Capstone==='undefined' || typeof BigBlindHand==='undefined' || typeof Assessment==='undefined' || typeof ValueBetting==='undefined' || typeof MixedRiver==='undefined' || typeof RiverRead==='undefined' || typeof BridgeCourse==='undefined' || typeof BridgeBoard==='undefined' || typeof BridgeLabs==='undefined' || !Course.units.some(u=>u.id==='flop-odds')){
     const url=new URL(location.href);
-    if(url.searchParams.get('edition')!=='river-read'){
-      url.searchParams.set('edition','river-read');
+    if(url.searchParams.get('edition')!=='bridge-course'){
+      url.searchParams.set('edition','bridge-course');
       location.replace(url.href);
     } else app.textContent='The lesson files could not load. Refresh this page to try again.';
     return;
@@ -133,7 +133,7 @@
         <a class="btn outlined" href="#table">Play at the Practice Table</a>
         <a class="btn outlined" href="#intermediate">Enter Intermediate Hold’em</a>
       </nav></section>
-      <section class="paper track-card"><span class="over">Playable pilot</span><h2>Contract bridge</h2><p>Follow suit, read your partner’s play and learn what a contract asks you to do.</p><a class="btn" href="#bridge">Enter Bridge Foundations</a></section></div>`;
+      <section class="paper track-card"><span class="over">Foundations and intermediate</span><h2>Contract bridge</h2><p>Play your first trick, plan a contract and learn to bid and defend with your partner.</p><nav class="course-entrances" aria-label="Contract bridge"><a class="btn main" href="#bridge">Enter Bridge Foundations</a><a class="btn" href="#bridge/intermediate">Enter Intermediate Bridge</a></nav></section></div>`;
   }
   function intermediate() {
     const resumeLabel=(id,verb)=>{
@@ -158,17 +158,6 @@
       <p>Then read a fresh hand from Mira’s betting history and decide what would change your play.</p>
       <a class="btn" href="#intermediate/river-read">${RiverRead.status()==='complete'?'Review your river read':'Read an unfamiliar river'}</a></section></div>
       <p class="gameLinks"><a href="#table/river">Practise catching a river bluff</a> · <a href="#holdem">Revisit Foundations</a></p>`;
-  }
-  function bridge() {
-    document.title='Bridge Foundations · Table Study';
-    app.innerHTML=`<section class="intro"><span class="over">Contract bridge / Foundations</span><h1>Learn your first tricks</h1>
-      <p>Sit South as declarer. Choose cards for your hand and your partner’s exposed hand, called dummy.</p></section>
-      <div class="grid"><section class="felt track-card"><span class="over">Playable pilot · No-trump</span><h2>Bring the contract home</h2>
-      <p>Find the opening leader, follow the suit led and win tricks with three cards left in each hand. Then try a fresh ending.</p>
-      <a class="btn main" href="#bridge/play">Play the no-trump lesson</a></section>
-      <section class="paper"><h2>At a bridge table</h2><ol class="bridge-map"><li>Each trick starts with a lead. Everyone plays one card clockwise.</li>
-      <li>Follow the suit led whenever you can. In no-trump, the highest card in that suit wins the trick.</li>
-      <li>The winner leads next. North and South count their tricks together.</li></ol><p class="note">The pilot begins with a contract already agreed. Bidding is a later topic.</p></section></div>`;
   }
   function retryList() {
     const items=Object.entries(saved.practice || {}).filter(([id])=>Object.hasOwn(Practice.skills,id));
@@ -385,14 +374,22 @@
       else if(page==='bridge/play'){
         nav.textContent='Bridge Foundations';nav.href='#bridge';
         document.title='No-trump lesson · Table Study';
-        app.innerHTML='<div class="course-module"></div>';Bridge.mount(app.firstElementChild);
+        app.innerHTML='<div class="course-module"></div>';Bridge.mount(app.firstElementChild,BridgeCourse.finishPilot);
       }
       else if(page==='intermediate/ranges'||page==='intermediate/streets'){
         nav.textContent='Intermediate Hold’em';nav.href='#intermediate';
         document.title=(page.endsWith('ranges')?'Opponent ranges':'Plan the next street')+' · Table Study';
         app.innerHTML='<div class="course-module"></div>';Intermediate.mount(app.firstElementChild,page.split('/')[1]);
       }
-      else if(page==='bridge')bridge();
+      else if(page==='bridge' || page==='bridge/intermediate')BridgeCourse.map(app,page.endsWith('/intermediate'));
+      else if(page.startsWith('bridge/')){
+        const lesson=BridgeCourse.byId.get(page.slice(7));
+        if(!lesson){BridgeCourse.map(app);return;}
+        const advanced=BridgeCourse.isIntermediate(lesson);
+        nav.textContent=advanced?'Intermediate Bridge':'Bridge Foundations';
+        nav.href=advanced?'#bridge/intermediate':'#bridge';
+        app.innerHTML='<div class="course-module"></div>';BridgeCourse.mount(app.firstElementChild,lesson);
+      }
       else if(page==='intermediate')intermediate();
       else if(page==='holdem'||page==='home'||page.startsWith('practice/'))home();
       else library();
@@ -531,6 +528,7 @@
   window.addEventListener('storage',e=>{
     if(!syncProgress(e.key) && ['#holdem','#home'].includes(location.hash) &&
        (!e.key || e.key.startsWith('table-study.holdem-capstone.') || e.key.startsWith('table-study.assessment.') || e.key.startsWith('table-study.intermediate.')))home();
+    if(['#bridge','#bridge/intermediate'].includes(location.hash) && (!e.key || e.key.startsWith('table-study.bridge')))BridgeCourse.map(app,location.hash.endsWith('/intermediate'));
     if(location.hash==='#intermediate' && (!e.key || e.key.startsWith('table-study.intermediate.')))intermediate();
   });
   window.addEventListener('hashchange',()=>{route();focusHeading('h1');window.scrollTo(0,0);});route();

@@ -160,3 +160,203 @@ test('A missed checked-to range gets one focused exercise before the next lesson
   await page.getByRole('heading',{name:'Your river decision'}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
 });
+
+test('Bridge saves the first card, adapts a fresh check, and continues to the next lesson',async t=>{
+  const {page,context}=await open(t,'/#bridge');
+  await page.getByRole('link',{name:/Start · Your seat and your turn/}).click();
+  await page.getByRole('button',{name:'Play ace of clubs'}).waitFor();
+  const old=await context.newPage();await old.goto('/#bridge/seat');
+  await page.getByRole('button',{name:'Play ace of clubs'}).press('Enter');
+  await button(page,'Continue').waitFor();
+  await old.getByRole('button',{name:'Wait for West to play again'}).click();
+  await button(old,'Continue').waitFor();
+  await page.reload();await button(page,'Continue').click();
+  await button(page,'South').click();await button(page,'Continue').click();
+  await button(page,'Hint').click();
+  await page.getByText(/Hint · First identify/).waitFor();
+  await page.locator('[data-choice="2"]').click();await button(page,'Continue').click();
+  await page.getByRole('heading',{name:'Which partnership wins?'}).waitFor();
+  await button(page,'East–West').click();await button(page,'Continue').click();
+  await page.getByRole('heading',{name:'Lesson complete'}).waitFor();
+  await page.getByRole('link',{name:/Continue · Follow suit/}).click();
+  await page.getByRole('heading',{name:'Follow suit and follow the winner'}).waitFor();
+});
+test('All Bridge maps and lessons open; the card-placement exercise works with a keyboard',async t=>{
+  const {page}=await open(t,'/#bridge/intermediate');
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.setViewportSize({width:390,height:844});
+  const ids=await page.evaluate(()=>[...BridgeCourse.byId.keys()]);
+  assert.equal(ids.length,28);
+  for(const id of ids){
+    await page.goto('/#bridge/'+id);
+    await page.locator('[data-study=answer]').first().waitFor();
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,id);
+  }
+  await page.goto('/#bridge/distribution');
+  // Progress through the authored decisions using their actual rendered controls.
+  for(;;){
+    const i=await page.evaluate(()=>{
+      const l=BridgeCourse.byId.get('distribution'),r=BridgeCourse.load(l);
+      return l.steps[r.at]?.correct[0]??null;
+    });
+    if(i===null)break;
+    await page.locator('[data-choice="'+i+'"]').click();await button(page,'Continue').click();
+    await page.locator('[data-study=next]').waitFor({state:'detached'});
+  }
+  for(const [i,seat] of ['West','West','East'].entries()){
+    await page.locator('[data-lab="'+seat+'"]').press('Enter');
+    await page.waitForFunction(count=>document.querySelectorAll('[data-lab-host] .felt .note-card').length===count,i+1);
+  }
+  await button(page,'2–1').press('Enter');await page.getByRole('heading',{name:'How often does that split occur?'}).waitFor();
+  await page.reload();await button(page,'Finish the exercise').click();
+  await page.getByRole('heading',{name:'Lesson complete'}).waitFor();
+  assert.deepEqual(errors,[]);
+});
+test('A complete no-trump board resumes mid-trick and hands off to the independent board',async t=>{
+  const {page}=await open(t,'/#bridge/full-nt');
+  // Enter through the lesson questions, then exercise the same controls a learner sees.
+  await page.evaluate(async()=>{
+    const l=BridgeCourse.byId.get('full-nt');
+    const tick=()=>new Promise(r=>setTimeout(r,5));
+    while(BridgeCourse.load(l).at<l.steps.length){
+      const i=BridgeCourse.load(l).at;
+      document.querySelector('[data-choice="'+l.steps[i].correct[0]+'"]').click();
+      while(!document.querySelector('[data-study=next]'))await tick();
+      document.querySelector('[data-study=next]').click();
+      while(BridgeCourse.load(l).at===i)await tick();
+    }
+  });
+  await page.locator('[data-board-choice]').first().waitFor();
+  await button(page,'West').click();
+  await page.getByRole('heading',{name:'Plan your source of tricks'}).waitFor();
+  await page.reload();await page.getByRole('heading',{name:'Plan your source of tricks'}).waitFor();
+  await page.evaluate(async()=>{
+    const l=BridgeCourse.byId.get('full-nt'),tick=()=>new Promise(r=>setTimeout(r,4));
+    for(let i=0;i<75;i++){
+      const r=BridgeCourse.load(l),actions=r.boards[0]?.actions||[],state=BridgeBoard.resume(l.id,0,actions);
+      if(state.phase==='done'){document.querySelector('[data-board-finish]').click();return;}
+      let b;
+      if(state.phase==='play'){
+        const card=BridgeBoard.legal(state.hands[state.turn],state.trick)[0];
+        b=document.querySelector('[data-board-card="'+card+'"]');
+      }else{
+        const p=BridgeBoard.panel(state);
+        const answer=p.answer || (state.phase==='score'?String(BridgeBoard.result(state).southScore):p.options[0]);
+        b=document.querySelector('[data-board-choice="'+Math.max(0,p.options.indexOf(answer))+'"]');
+      }
+      b.click();
+      while((BridgeCourse.load(l).boards[0]?.actions.length||0)===actions.length)await tick();
+    }
+    throw Error('Board did not finish');
+  });
+  await page.getByRole('heading',{name:'Who makes the opening lead?'}).waitFor();
+  const scoring=await page.evaluate(()=>BridgeCourse.load(BridgeCourse.byId.get('full-nt')).boards[0].result);
+  assert.equal(scoring.nsTricks,scoring.declarerTricks);
+  await page.reload();await page.getByRole('heading',{name:'Who makes the opening lead?'}).waitFor();
+});
+
+// Run the actual lesson controls, including the earlier pilot and both capstones,
+// in syllabus order. The answer key is used only by this automated walkthrough.
+test('A solo learner can finish both Bridge tracks, review the capstones and keep the first choices',async t=>{
+  const {page}=await open(t,'/#bridge');
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.getByRole('link',{name:/Start · Your seat/}).click();
+  const tracks=await page.evaluate(()=>[BridgeCourse.foundation,BridgeCourse.intermediate].map(units=>units.map(l=>l.id)));
+  for(const ids of tracks){
+    for(const [index,id] of ids.entries()){
+      if(index===0 && id==='finesse'){
+        await page.getByRole('link',{name:'Enter Intermediate Bridge',exact:true}).click();
+        await page.getByRole('link',{name:/Start · Find another trick/}).click();
+      }
+      assert.equal(new URL(page.url()).hash,'#bridge/'+id);
+      await page.evaluate(async id=>{
+        const lesson=BridgeCourse.byId.get(id),key='table-study.bridge-course.v1.'+id;
+        const press=async (el,k=key)=>{
+          if(!el)throw Error('Missing control in '+id);
+          el.click();await navigator.locks.request(k,()=>{});
+        };
+        for(let turn=0;turn<300;turn++){
+          const r=BridgeCourse.load(lesson);
+          if(r.at<lesson.steps.length){
+            const step=lesson.steps[r.at];
+            await press(document.querySelector('[data-choice="'+step.correct[0]+'"]'));
+            await press(document.querySelector('[data-study=next]'));
+            continue;
+          }
+          if(document.querySelector('[data-lab-host]')){
+            const control=document.querySelector('[data-lab=finish],[data-lab=other],[data-lab=collect],[data-lab="2–1"],[data-lab="3–0"]');
+            if(id==='distribution'){
+              const n=(r.lab||[]).length;
+              await press(document.querySelector('[data-lab="'+(['West','East','West','2–1','finish'][n])+'"]'));
+            }else if(control)await press(control);
+            else{
+              const before=r.version;
+              for(const card of document.querySelectorAll('[data-lab]')){
+                await press(card);
+                if(BridgeCourse.load(lesson).version!==before)break;
+              }
+              if(BridgeCourse.load(lesson).version===before)throw Error('No legal play in ending');
+            }
+            continue;
+          }
+          if(document.querySelector('[data-board]')){
+            const variant=r.boards[0]?.result?1:0;
+            const s=BridgeBoard.resume(id,variant,r.boards[variant]?.actions||[]);
+            if(s.phase==='done'){await press(document.querySelector('[data-board-finish]'));continue;}
+            if(s.phase==='play'){
+              const legal=BridgeBoard.legal(s.hands[s.turn],s.trick);
+              const c=(!s.trick.length && !s.tricks.length && legal.includes(s.b.lead))?s.b.lead:legal[0];
+              await press(document.querySelector('[data-board-card="'+c+'"]'));continue;
+            }
+            const p=BridgeBoard.panel(s);
+            let a=p.answer || p.options[0];
+            if(s.phase==='auction' && id==='declare-board')a=p.options.find(v=>v!=='Pass')||'Pass';
+            if(s.phase==='leader')a=s.turn;
+            if(s.phase==='score' && id.endsWith('-board'))a=String(BridgeBoard.result(s).southScore);
+            await press(document.querySelector('[data-board-choice="'+p.options.indexOf(a)+'"]'));continue;
+          }
+          if(id==='save-winner' && !BridgeCourse.done(lesson,r))return;
+          if(!BridgeCourse.done(lesson,r))throw Error('No onward path in '+id);
+          return;
+        }
+        throw Error('Route limit reached for '+id);
+      },id);
+      if(id==='save-winner'){
+        await page.getByRole('link',{name:'Sit down at the table'}).click();
+        await page.evaluate(async()=>{
+          const key='table-study.bridge-pilot.v1';
+          const click=async b=>{if(!b)throw Error('Missing pilot control');b.click();await navigator.locks.request(key,()=>{});};
+          await click(document.querySelector('[data-bridge=West]'));
+          for(let i=0;i<50;i++){
+            const r=JSON.parse(localStorage.getItem(key));
+            if(r.checkpointComplete)return;
+            const s=Bridge.resume(r.seed,r.actions);
+            function good(s){
+              if(s.finished.length===3)return s.ns>=7?[]:null;
+              const choices=s.trick.length===4?['collect']:Bridge.legalCards(s.hands[s.turn],s.trick);
+              for(const a of choices){const copy=structuredClone(s);Bridge.advance(copy,a);const rest=good(copy);if(rest)return [a,...rest];}
+              return null;
+            }
+            if(document.querySelector('[data-bridge=fresh]'))await click(document.querySelector('[data-bridge=fresh]'));
+            else if(document.querySelector('[data-bridge=led]'))await click(document.querySelector('[data-bridge=led]'));
+            else if(s.trick.length===4)await click(document.querySelector('[data-bridge=collect]') || document.querySelector('[data-bridge="'+Bridge.winner(s.trick)+'"]'));
+            else await click(document.querySelector('[data-card="'+good(s)[0]+'"]'));
+          }
+          throw Error('Pilot did not finish');
+        });
+        await page.getByRole('link',{name:'Return to lesson 4'}).click();
+      }
+      await page.getByRole('heading',{name:'Lesson complete'}).waitFor();
+      if(id==='declare-board'){
+        await page.locator('[data-board-review] summary').first().click();
+        await page.getByText('Reveal the four starting hands',{exact:true}).waitFor();
+      }
+      if(index<ids.length-1)await page.getByRole('link',{name:/^Continue ·/}).click();
+      else await page.getByRole('link',{name:'See course results'}).click();
+    }
+    await page.getByRole('heading',{name:'Course complete'}).waitFor();
+  }
+  await page.reload();
+  await page.getByText('8 of 8 units complete').waitFor();
+  assert.deepEqual(errors,[]);
+});
