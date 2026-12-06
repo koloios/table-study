@@ -332,10 +332,11 @@ test('A solo learner can finish both Bridge tracks, review the capstones and kee
       },id);
       if(id==='save-winner'){
         await page.getByRole('link',{name:'Sit down at the table'}).click();
+        await button(page,'West').click();
+        await page.locator('[data-card]').first().waitFor();
         await page.evaluate(async()=>{
           const key='table-study.bridge-pilot.v1';
           const click=async b=>{if(!b)throw Error('Missing pilot control');b.click();await navigator.locks.request(key,()=>{});};
-          await click(document.querySelector('[data-bridge=West]'));
           for(let i=0;i<50;i++){
             const r=JSON.parse(localStorage.getItem(key));
             if(r.checkpointComplete)return;
