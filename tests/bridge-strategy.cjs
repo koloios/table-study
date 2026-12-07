@@ -6,6 +6,8 @@ const vm = require('node:vm');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+const score = require('./helpers/bridge-score.cjs');
+
 const source = readFileSync(path.join(__dirname, '../assets/bridge-strategy.js'), 'utf8');
 const lessons = JSON.parse(JSON.stringify(vm.runInNewContext(source + '\nBridgeStrategy')));
 const unit = id => lessons.find(l => l.id === id);
@@ -60,19 +62,6 @@ test('every opening hand has thirteen distinct cards, the advertised strength an
 });
 
 test('scored decisions use the contracted trick count, correct bonus, vulnerability and scoring side', () => {
-  function score(level, strain, tricks, vulnerable, doubled=false) {
-    const difference = tricks - (level + 6);
-    if (difference < 0) {
-      if (!doubled) return difference * (vulnerable ? 100 : 50);
-      const penalties = vulnerable ? [200,300,300] : [100,200,200];
-      return -Array.from({length:-difference}, (_,i) => penalties[i] || 300).reduce((a,b) => a+b);
-    }
-    assert(!doubled, 'This fixture scores only undoubled makes');
-    const per = ['♣','♦'].includes(strain) ? 20 : 30;
-    const contracted = level * per + (strain === 'NT' ? 10 : 0);
-    const bonus = contracted < 100 ? 50 : (vulnerable ? 500 : 300);
-    return contracted + per * difference + bonus;
-  }
   const cases = [
     ['score','score slip',2,'♥',8,false,false,1],
     ['score','does your side record',3,'♣',8,true,false,-1],

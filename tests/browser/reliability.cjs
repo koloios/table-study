@@ -36,6 +36,26 @@ async function open(t,route){
   return {context,page};
 }
 const button=(page,name)=>page.getByRole('button',{name,exact:true});
+test('Slumbot loads only when the learner requests the hosted table',async t=>{
+  const {page}=await open(t,'about:blank');
+  const hosted='https://slumbot.com/';
+  const requests=[];
+  await page.route('https://slumbot.com/**',route=>{
+    requests.push(route.request().url());
+    return route.fulfill({contentType:'text/html',body:'<title>Hosted table fixture</title>'});
+  });
+  await page.goto('/#table');
+  await page.getByRole('link',{name:'Play Slumbot',exact:true}).click();
+  await page.getByRole('heading',{name:'Play Slumbot',exact:true}).waitFor();
+  assert.equal(await page.locator('iframe').count(),0);
+  assert.deepEqual(requests,[]);
+  await Promise.all([
+    page.waitForResponse(hosted),
+    button(page,'Load Slumbot’s table').click()
+  ]);
+  assert.equal(await page.locator('iframe').getAttribute('src'),hosted);
+  assert.deepEqual(requests,[hosted]);
+});
 test('The big blind hears the new street and who acts first',async t=>{
   const {page}=await open(t,'/#table');
   await page.evaluate(()=>{HeadsUp.chooseAction=v=>({type:v.legal.canCheck?'check':'call'});});
@@ -263,6 +283,84 @@ test('A complete no-trump board resumes mid-trick and hands off to the independe
   await page.reload();await page.getByRole('heading',{name:'Who makes the opening lead?'}).waitFor();
 });
 
+async function checkDefenceHandoff(page){
+  const board=require('../../assets/bridge-board.js');
+  const key='table-study.bridge-course.v1.defend-board';
+  const original=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+  const primary=page.locator('.bridge-continue a.main');
+  const fresh='Play a fresh defence board';
+  const onward='Enter Intermediate Bridge';
+  assert.equal(await primary.textContent(),onward);
+  // Each saved path is a legal 13-trick board. One misses the continuation;
+  // another never presents it. The score fixtures are from North–South's side.
+  function replay(variant,plays,score){
+    const cards=plays.split(' '),actions=[];
+    let s=board.resume('defend-board',variant);
+    while(s.phase!=='done'){
+      let a;
+      if(s.phase==='play')a=cards.shift();
+      else if(s.phase==='leader')a=s.turn;
+      else if(s.phase==='auction')a='Pass';
+      else if(s.phase==='score')a=String(score);
+      else {const p=board.panel(s);a=p.answer || p.options[0];}
+      actions.push(a);
+      s=board.resume('defend-board',variant,actions);
+      assert(s,'Legal fixture action '+a);
+    }
+    assert.equal(cards.length,0);
+    return {actions,result:board.result(s)};
+  }
+  const missed=replay(0,'K♠ 7♣ T♥ J♦ 4♣ 5♥ Q♠ 4♦ J♠ T♠ 9♠ 3♥ 6♦',50);
+  const unseen=replay(0,'T♥ 7♣ 4♦ 9♠ 4♣ J♠ 6♦ 5♥ J♦ 3♥ K♠ T♠ Q♠',100);
+  const missedAgain=replay(1,'4♥ 9♣ 8♠ 2♦ A♣ 9♠ 5♥ T♠ J♠ 9♦ 2♠ 5♦ T♦',-600);
+  assert.equal(missed.result.continuationCorrect,false);
+  assert.equal(unseen.result.continuationCorrect,null);
+  assert.equal(missedAgain.result.continuationCorrect,false);
+  async function restore(boards){
+    await page.evaluate(({key,record})=>localStorage.setItem(key,JSON.stringify(record)),{key,record:{...original,boards}});
+    await page.goto('/#bridge');await page.reload();
+    await page.getByRole('heading',{name:'Course complete'}).waitFor();
+  }
+  await restore([missed,missedAgain]);
+  await primary.click();
+  assert.equal(new URL(page.url()).hash,'#bridge/defend-board/3');
+  await page.getByRole('heading',{name:'Who makes the opening lead?'}).waitFor();
+  await button(page,'South').click();
+  await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).extraDefenceBoards?.[0].actions.length===1,key);
+  await page.reload();
+  await page.getByRole('heading',{name:'Play from South · Trick 1'}).waitFor();
+  const previousBoards=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).boards,key);
+  assert.deepEqual(previousBoards,[missed,missedAgain]);
+  await restore([missed]);
+  assert.equal(await primary.textContent(),fresh);
+  await page.getByText('Revisit on a fresh board',{exact:true}).first().waitFor();
+  await primary.click();
+  await page.getByRole('heading',{name:'Your call as South'}).waitFor();
+
+  await restore([unseen]);
+  assert.equal(await primary.textContent(),fresh);
+  await page.getByText('Yet to demonstrate a defensive continuation',{exact:true}).waitFor();
+  await primary.click();
+  const retry=replay(1,'4♥ A♣ 8♠ 2♦ 9♣ 9♠ 5♥ T♠ J♠ 9♦ 5♦ T♦ 2♠',-600);
+  for(const [i,a] of retry.actions.entries()){
+    const s=board.resume('defend-board',1,retry.actions.slice(0,i));
+    const selector=s.phase==='play'?'[data-board-card="'+a+'"]':'[data-board-choice="'+board.panel(s).options.indexOf(a)+'"]';
+    await page.locator(selector).click();
+    await page.waitForFunction(({key,n})=>JSON.parse(localStorage.getItem(key)).boards[1]?.actions.length===n,{key,n:i+1});
+    if(i===5){
+      await page.reload();await page.goto('/#bridge');
+      await page.getByRole('link',{name:'Resume your defence board'}).click();
+    }
+  }
+  await button(page,'Finish board').click();
+  await page.getByRole('link',{name:'See course results'}).click();
+  assert.equal(await primary.textContent(),onward);
+  const defenceRow=page.locator('.bridge-evidence li').filter({hasText:/^Defence /});
+  assert.equal(await defenceRow.locator('strong').textContent(),'Independent');
+  const saved=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+  assert.deepEqual(saved.boards[0],unseen);
+  assert.deepEqual(saved.boards[1].result,retry.result);
+}
 // Run the actual lesson controls, including the earlier pilot and both capstones,
 // in syllabus order. The answer key is used only by this automated walkthrough.
 test('A solo learner can finish both Bridge tracks, review the capstones and keep the first choices',async t=>{
@@ -365,6 +463,7 @@ test('A solo learner can finish both Bridge tracks, review the capstones and kee
       else await page.getByRole('link',{name:'See course results'}).click();
     }
     await page.getByRole('heading',{name:'Course complete'}).waitFor();
+    if(ids[0]==='seat')await checkDefenceHandoff(page);
   }
   await page.reload();
   await page.getByText('8 of 8 units complete').waitFor();

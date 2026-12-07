@@ -46,6 +46,8 @@ The [mixed river session](https://koloios.github.io/table-study/#intermediate/mi
 
 The capstones take you from an auction through all thirteen tricks and the duplicate score. The local players use simple teaching agreements and cardplay rules. An alternate bid changes the contract played. If it takes you out of the assessed role, finish the resulting board, then play a separate assigned board in the required seat. The review preserves the first choices and explains what was knowable at the table.
 
+After Foundations, the course map offers a fresh defence board if you missed a continuation or your play never presented one. You can resume that board from the map. Once you demonstrate the defensive decisions independently, Intermediate becomes the main next step. Both routes remain available, and earlier attempts stay in your review.
+
 [Intermediate Bridge](https://koloios.github.io/table-study/#bridge/intermediate) has eight units on developing an extra trick, suit breaks, entries, trump timing, defensive signals, constructive and competitive bidding, and a mixed assessment. [Read the complete syllabus](docs/bridge-syllabus.md).
 
 ## Running the site

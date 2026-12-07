@@ -383,12 +383,13 @@
       }
       else if(page==='bridge' || page==='bridge/intermediate')BridgeCourse.map(app,page.endsWith('/intermediate'));
       else if(page.startsWith('bridge/')){
-        const lesson=BridgeCourse.byId.get(page.slice(7));
+        const practice=page.match(/^bridge\/defend-board\/([1-9]\d*)$/);
+        const lesson=BridgeCourse.byId.get(practice?'defend-board':page.slice(7));
         if(!lesson){BridgeCourse.map(app);return;}
         const advanced=BridgeCourse.isIntermediate(lesson);
         nav.textContent=advanced?'Intermediate Bridge':'Bridge Foundations';
         nav.href=advanced?'#bridge/intermediate':'#bridge';
-        app.innerHTML='<div class="course-module"></div>';BridgeCourse.mount(app.firstElementChild,lesson);
+        app.innerHTML='<div class="course-module"></div>';BridgeCourse.mount(app.firstElementChild,lesson,practice?Number(practice[1]):0);
       }
       else if(page==='intermediate')intermediate();
       else if(page==='holdem'||page==='home'||page.startsWith('practice/'))home();

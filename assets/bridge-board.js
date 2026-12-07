@@ -49,16 +49,24 @@ const BridgeBoard = (() => {
     ]
   };
   function deal(id,variant,recovery=false) {
-    const v=variant===1 || variant==='fresh' ? 1 : 0;
-    const b=(recovery?recoveryBoards:boards)[id]?.[v];
+    const extra=id==='defend-board' && Number.isSafeInteger(variant) && variant>=2;
+    const v=extra?variant%2:variant===1 || variant==='fresh' ? 1 : 0;
+    let b=(recovery?recoveryBoards:boards)[id]?.[v];
     if (!b) throw new RangeError('Unknown Bridge board');
+    // Further practice assigns the contract. Keep declarer and the opening
+    // leader's teaching hands, then deal the other two hands from a new seed.
+    if(extra){
+      b={...b};
+      const fixed=[b.declarer,next(b.declarer)];
+      for(const seat of seats)if(!fixed.includes(seat))delete b[seat[0]];
+    }
     const hands={};
     for (const seat of seats) if (b[seat[0]]) {
       hands[seat]=b[seat[0]].split(' ').flatMap((group,i)=>Array.from(group,r=>r+suits[i]));
     }
     const known=new Set(Object.values(hands).flat());
     const remaining=deck.filter(c=>!known.has(c));
-    let seed=981+Object.keys(boards).indexOf(id)*271+v*47+(recovery?61:0);
+    let seed=981+Object.keys(boards).indexOf(id)*271+(extra?variant:v)*47+(recovery?61:0);
     for(let i=remaining.length-1;i>0;i--){
       seed=(Math.imul(seed,1664525)+1013904223)>>>0;
       const j=Math.floor(seed/4294967296*(i+1));
@@ -292,7 +300,7 @@ const BridgeBoard = (() => {
   function resume(id,variant,actions=[]) {
     if(!Object.hasOwn(boards,id) || !Array.isArray(actions) || actions.length>160)return null;
     const {b,hands,v}=deal(id,variant);
-    const bidding=id==='declare-board' || id==='defend-board';
+    const bidding=id==='declare-board' || (id==='defend-board' && !(Number.isSafeInteger(variant) && variant>=2));
     const declarer=bidding?null:b.declarer || 'South';
     const s={id,b,hands,v,auction:[],declarer,contract:bidding?null:String(b.level)+b.strain,
       phase:bidding?'auction':'leader',turn:bidding?'South':next(declarer),trick:[],tricks:[],nsTricks:0,

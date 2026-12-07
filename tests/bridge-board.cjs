@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
 const B=require('../assets/bridge-board.js');
+const declarerScore=require('./helpers/bridge-score.cjs');
 const names=['North','East','South','West'];
 const ids=['full-nt','draw-trumps','defend','declare-board','defend-board'];
 const next=seat=>names[(names.indexOf(seat)+1)%4];
@@ -91,7 +92,22 @@ function simulate(id,variant,branch,style){
       case 'collect':choice='collect';break;
       case 'score':
         if(s.contract)verifyRound(s);
-        if(id.endsWith('-board'))choice=String(B.result(s).southScore);
+        if(id.endsWith('-board')){
+          let expected=0;
+          if(s.contract){
+            const declarerSide=side(s.declarer);
+            const tricks=s.tricks.filter(t=>side(t.winner)===declarerSide).length;
+            const points=declarerScore(Number(s.contract[0]),s.contract.slice(1),tricks,variant%2===1);
+            expected=declarerSide===0?points:-points;
+          }
+          assert.equal(B.result(s).southScore,expected,`${s.contract || 'Passed out'} by ${s.declarer}: North–South score`);
+          choice=String(expected);
+          assert(p.options.includes(choice),'The learner must be able to submit the correct score');
+          if(expected!==0){
+            const opposite=B.resume(id,variant,[...actions,String(-expected)]);
+            assert.equal(opposite.decisions.at(-1).correct,false,'The opposing score must earn no credit');
+          }
+        }
         else {
           assert(!p.text.includes('score'));
           const margin=B.result(s).declarerTricks-6-Number(s.contract[0]);
@@ -124,6 +140,14 @@ for(const id of ids)for(const v of [0,1]){
   for(const style of [0,1,7]) simulate(id,v,'normal',style);
   if(id.endsWith('-board'))simulate(id,v,'recovery',1);
   if(id==='declare-board')simulate(id,v,'partscore',1);
+}
+// Further attempts use reproducible new layouts and the same full-board rules.
+for(const variant of [2,3,4,5]){
+  const state=B.resume('defend-board',variant);
+  assert.equal(state.phase,'leader');
+  assert.notDeepEqual(state.hands,B.resume('defend-board',variant-2).hands);
+  assert.deepEqual(state.hands,B.resume('defend-board',variant).hands);
+  simulate('defend-board',variant,'normal',1);
 }
 assert.equal(B.points('3NT',9,false),400);
 assert.equal(B.points('3NT',9,true),600);

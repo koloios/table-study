@@ -25,6 +25,8 @@ const BridgeCourse = (() => {
   const isIntermediate=lesson=>intermediate.includes(lesson);
   const mapHref=advanced=>advanced?'#bridge/intermediate':'#bridge';
   const mapName=advanced=>advanced?'Intermediate Bridge':'Bridge Foundations';
+  const validBoard=b=>b && Array.isArray(b.actions) && b.actions.every(a=>typeof a==='string') &&
+    (!b.result || (Array.isArray(b.result.decisions) && b.result.skills && Number.isFinite(b.result.southScore)));
   function validRecord(lesson,r) {
     if(!r || !Number.isSafeInteger(r.at) || r.at<0 || r.at>lesson.steps.length ||
       !Number.isSafeInteger(r.version) || r.version<0 || !r.marks || typeof r.marks!=='object' ||
@@ -36,8 +38,7 @@ const BridgeCourse = (() => {
         !m.picks.every(i=>Number.isInteger(i) && i>=0 && i<step.choices.length) ||
         new Set(m.picks).size!==m.picks.length)return false;
     }
-    return r.boards.every(b=>b && Array.isArray(b.actions) && b.actions.every(a=>typeof a==='string') &&
-      (!b.result || (Array.isArray(b.result.decisions) && b.result.skills && Number.isFinite(b.result.southScore))));
+    return r.boards.every(validBoard);
   }
   function load(lesson) {
     if(!persistent)return cache.get(lesson.id) || empty();
@@ -46,13 +47,20 @@ const BridgeCourse = (() => {
     let record;
     try {record=JSON.parse(raw);} catch {}
     if(!validRecord(lesson,record))record=empty();
+    if(lesson.id==='defend-board' && record.boards.length===2 && Array.isArray(record.extraDefenceBoards) && record.extraDefenceBoards.every(validBoard)){
+      record.boards=record.boards.concat(record.extraDefenceBoards);
+      delete record.extraDefenceBoards;
+    }
     cache.set(lesson.id,record);
     return record;
   }
   function save(id,record) {
     record.version++;record.touched=Date.now();
     cache.set(id,record);
-    if(persistent)try {localStorage.setItem(prefix+id,JSON.stringify(record));} catch {persistent=false;}
+    // Older tabs validate a maximum of two boards. Keep the original boards
+    // in their original field so a cached release can still read the lesson.
+    const stored=record.boards.length>2?{...record,boards:record.boards.slice(0,2),extraDefenceBoards:record.boards.slice(2)}:record;
+    if(persistent)try {localStorage.setItem(prefix+id,JSON.stringify(stored));} catch {persistent=false;}
   }
   function pilotFinished() {
     try {return JSON.parse(localStorage.getItem('table-study.bridge-pilot.v1'))?.checkpointComplete===true;} catch {return false;}
@@ -103,8 +111,11 @@ const BridgeCourse = (() => {
     for(const skill of Object.keys(skillNames)) {
       const boards=skill==='plan'?declaring.boards:skill==='defence'?defending.boards:[...declaring.boards,...defending.boards];
       const observed=boards.flatMap(b=>typeof b?.result?.skills?.[skill]==='boolean'?[b.result.skills[skill]]:[]);
-      if(skill==='defence' && defending.boards.some(b=>b?.result) && !defending.boards.some(b=>b?.result?.continuationCorrect===true && b.result.skills.defence)){
-        evidence[skill]=defending.boards.some(b=>b?.result?.continuationCorrect===false)?'Revisit on a fresh board':'Yet to demonstrate a defensive continuation';
+      if(skill==='defence' && defending.boards.some(b=>b?.result)){
+        const results=defending.boards.map(b=>b.result).filter(Boolean);
+        if(results.some(r=>r.continuationCorrect===true && r.skills.defence))evidence.defence='Independent';
+        else if(results.some(r=>typeof r.continuationCorrect==='boolean'))evidence.defence='Revisit on a fresh board';
+        else evidence.defence='Yet to demonstrate a defensive continuation';
         continue;
       }
       if(observed.length)evidence[skill]=observed.includes(true)?'Independent':'Revisit on a fresh board';
@@ -119,6 +130,20 @@ const BridgeCourse = (() => {
     const unfinished=track.filter(l=>!done(l,results.get(l)));
     const next=unfinished.filter(l=>results.get(l).version).sort((a,b)=>(results.get(b).touched||0)-(results.get(a).touched||0))[0] || unfinished[0];
     const continueLabel=next?(results.get(next).version?'Resume · ':'Start · ')+next.title:'';
+    const evidence=!advanced && !next?certification():null;
+    let finishActions=advanced?'<a class="btn main" href="#bridge">Review Foundations</a>':'';
+    if(evidence){
+      const boards=results.get(byId.get('defend-board')).boards;
+      const resume=boards.length>1 && !boards.at(-1).result;
+      const boardNumber=resume?boards.length:boards.length+1;
+      const needsDefence=evidence.defence!=='Independent';
+      const practice=link('defend-board/'+boardNumber,resume?'Resume your defence board':'Play a fresh defence board',needsDefence);
+      const onward=link('intermediate','Enter Intermediate Bridge',!needsDefence);
+      const message=evidence.defence==='Yet to demonstrate a defensive continuation'?
+        'Your boards have yet to show how you choose a defensive continuation. Play another deal as South.' :
+        'Practise defending again. Use dummy and the cards already played to choose your next card.';
+      finishActions=(needsDefence?'<p>'+message+'</p>':'')+'<div class="actions">'+(needsDefence?practice+onward:onward+practice)+'</div>';
+    }
     document.title=title+' · Table Study';
     const block=(label,units)=>'<section class="paper bridge-section"><h2>'+escape(label)+'</h2><ol start="'+(track.indexOf(units[0])+1)+'">'+units.map(l=>{
       const r=results.get(l);
@@ -130,9 +155,9 @@ const BridgeCourse = (() => {
         'Sit South. Start by playing one card, then learn to plan, bid and defend. Your partner and opponents take their own turns.')+'</p></section>'+
       '<section class="felt bridge-continue"><small>'+completed+' of '+track.length+' '+(advanced?'units':'lessons')+' complete</small><h2>'+
       (next?escape(next.title):'Course complete')+'</h2>'+(next?'<p>'+escape(next.intro)+'</p>'+link(next.id,continueLabel,true):
-        advanced?'<a class="btn main" href="#bridge">Review Foundations</a>':link('intermediate','Enter Intermediate Bridge',true))+'</section>'+
-      (!advanced && !next?'<section class="paper"><h2>Your Foundations skills</h2>'+
-        '<p>'+ (Object.values(certification()).filter(v=>v==='Independent').length===5?'Demonstrated independently in all five skills.':'Review the skills below. Alternate capstone boards offer another opportunity to demonstrate your play.')+'</p>'+resultList(certification())+'</section>':'')+
+        finishActions)+'</section>'+
+      (evidence?'<section class="paper"><h2>Your Foundations skills</h2>'+
+        (Object.values(evidence).filter(v=>v==='Independent').length===5?'<p>Demonstrated independently in all five skills.</p>':'')+resultList(evidence)+'</section>':'')+
       '<div class="bridge-sections">'+(advanced?block('Intermediate units',track):sections.map(g=>block(g.title,g.lessons)).join(''))+'</div>'+
       '<p class="gameLinks"><a href="'+mapHref(!advanced)+'">'+mapName(!advanced)+'</a>'+(advanced?'':' · <a href="#bridge/play">Original three-trick ending</a>')+'</p>';
   }
@@ -177,10 +202,10 @@ const BridgeCourse = (() => {
         (m.hint?' · Hint used':'')+'</p><p>'+written(lesson,s.why)+'</p></section>';
     }).join('')+'</details>';
   }
-  function mount(root,lesson) {
+  function mount(root,lesson,practiceNumber=0) {
     const advanced=isIntermediate(lesson),track=advanced?intermediate:foundation;
     const index=track.indexOf(lesson),next=track[index+1];
-    let optionalBoard=null;
+    let optionalBoard=lesson.id==='defend-board' && Number.isSafeInteger(practiceNumber) && practiceNumber>=2?practiceNumber-1:null;
     document.title=lesson.title+' · Table Study';
     const intro='<section class="intro"><a href="'+mapHref(advanced)+'">'+mapName(advanced)+'</a><h1>'+escape(lesson.title)+'</h1><p>'+escape(lesson.intro)+'</p></section>';
     const key=prefix+lesson.id;
@@ -227,9 +252,11 @@ const BridgeCourse = (() => {
         root.innerHTML=intro+'<section class="paper"><h2 tabindex="-1" data-focus>Play the last three tricks</h2><p>Play the guided ending and the fresh checkpoint. Your saved hand resumes when you return.</p>'+link('play','Sit down at the table',true)+'</section>';
       } else {
         const count=boardCounts[lesson.id] || 0;
-        let variant=optionalBoard ?? Array.from({length:count},(_,i)=>i).find(i=>!record.boards[i]?.result);
+        if(optionalBoard!==null && (optionalBoard>record.boards.length || !record.boards[optionalBoard-1]?.result))optionalBoard=null;
+        const variant=optionalBoard ?? Array.from({length:count},(_,i)=>i).find(i=>!record.boards[i]?.result);
         if(variant!==undefined && !record.boards[variant]?.result) {
-          root.innerHTML=intro+'<div data-board></div>';
+          const assigned=lesson.id==='defend-board' && variant>=2;
+          root.innerHTML=(assigned?'<section class="intro"><a href="#bridge">Bridge Foundations</a><h1>Defend a fresh board</h1><p>The contract is already set. Defend as South, then score the board for your side.</p></section>':intro)+'<div data-board></div>';
           const host=root.querySelector('[data-board]');
           // Compare the complete action prefix as another tab may play the same board.
           let previous=record.boards[variant]?.actions || [];
