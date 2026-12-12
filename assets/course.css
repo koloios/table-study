@@ -784,3 +784,30 @@ button.seat.me { color: var(--ink); }
   align-items:center;
   gap:10px;
 }
+
+.lead-auction { margin-bottom:14px; }
+.lead-auction ol { padding-left:1.4em; }
+.lead-cards .btn {
+  min-width:42px;
+  padding:9px 5px;
+  background:#fffef8;
+  font-size:18px;
+}
+.lead-cards .btn:hover { background:var(--lime); }
+.lead-cards .note-card { padding:0; background:none; border:0; }
+.trump-tally {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px 12px;
+  margin:10px 0;
+  font-variant-numeric:tabular-nums;
+}
+.bridge-plays {
+  padding-left:1.4em;
+  font-size:.94rem;
+}
+.bridge-plays li { margin:8px 0; line-height:1.9; }
+[data-layout-info] { margin-top:18px; }
+[data-layout-info] strong { display:block; margin-bottom:6px; }
+[data-try-card] { min-width:54px; }

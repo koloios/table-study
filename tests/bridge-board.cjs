@@ -225,3 +225,74 @@ for(const lead of ['3♣','4♣','5♣','7♣']){
 }
 const exhausted=nt(['West',second.answer,...'2♥ K♥ collect 3♣ A♣ collect K♣ 4♣ collect Q♣ 5♣ collect J♣ 7♣ collect T♣ 3♥ collect'.split(' ')],1);
 assert.equal(B.panel(exhausted).answer,'3');
+
+// Fixed public traces and legacy action logs for the two teaching roles.
+const words=line=>line.split(' ');
+const suit=(actions,v=0)=>B.resume('draw-trumps',v,actions);
+const defence=(actions,v=0)=>B.resume('defend',v,actions);
+const drawing=['West','Lose up to three tricks and draw trumps',...words('5♦ K♦ collect A♥ 3♥ collect K♥ 7♥ collect')];
+const ruffing=['West','Keep a heart in dummy to ruff a spade',...words('5♠ 7♠ collect 3♥ 4♠ collect 7♥ A♥ collect 2♠ J♥ collect 2♦ K♦ collect K♥ 5♦ collect')];
+const partnerLed=['North','5 tricks',...words('4♥ collect A♦ collect')];
+const southLed=['South','J♥','6 tricks',...words('collect 8♣ collect 5♠ collect 2♦ collect')];
+for(const [s,answer,a,b] of [
+  [suit(drawing),'1','East','West'],[suit(ruffing,1),'2','East','West'],
+  [defence(partnerLed),'5','North','West'],[defence(southLed,1),'3','North','East']
+]){
+  assert.equal(s.phase,'midway');
+  assert.equal(B.panel(s).answer,answer);
+  const swapped=structuredClone(s);
+  [swapped.hands[a],swapped.hands[b]]=[swapped.hands[b],swapped.hands[a]];
+  assert.deepEqual(B.panel(swapped),B.panel(s));
+  assert.ok(B.panel(s).hint);
+}
+assert.equal(suit([...drawing,'hint','hint']),null);
+assert.equal(suit([...drawing,'hint','1']).decisions.at(-1).hint,true);
+assert.equal(suit([...drawing,'5']).decisions.at(-1).correct,false);
+assert(!screen('draw-trumps',0,drawing).includes('trump-tally'));
+assert.match(screen('draw-trumps',0,[...drawing,'1','Q♥']),/5 − 5 = <strong>0 left/);
+const cleared=suit([...drawing,'1',...words('Q♥ J♥ collect Q♣ 4♣ collect A♠ 2♠ collect 3♠ K♠ collect A♦ 4♦ collect K♣ 2♣ collect T♣ 5♣ collect 8♣ J♣ collect 8♥ 4♠ collect 5♥ 6♦ collect'),'Made with overtricks']);
+const ruffed=suit([...ruffing,'2',...words('Q♥ 6♦ collect 8♥ 4♣ collect 5♥ 6♣ collect 4♦ A♦ collect Q♦ 2♣ collect 8♣ A♣ collect J♣ K♣ collect'),'Made with overtricks'],1);
+for(const s of [cleared,ruffed]){
+  verifyRound(s);
+  assert.equal(s.nsTricks,12);
+  assert.equal(B.result(s).skills.plan,true);
+}
+assert.match(screen('draw-trumps',1,ruffed.actions),/dummy ruffed a spade/);
+assert.match(screen('draw-trumps',0,cleared.actions),/fell on trick 4/);
+const oldTrumps=['West','Draw opposing trumps',...words('A♦ K♦ collect K♠ A♠ collect 3♠ 4♠ collect 8 A♥ 2♠ collect K♥ J♥ collect Q♥ 7♥ collect 8♥ 3♥ collect 6♦ 4♦ collect 5♦ 5♥ collect Q♣ K♣ collect J♣ T♣ collect 5♣ 8♣ collect 2♣ 4♣ collect Defeated')];
+assert.equal(suit(oldTrumps).phase,'done');
+assert.match(vm.runInContext('BridgeBoard.reviewBoard',ctx)('draw-trumps',0,oldTrumps),/Draw opposing trumps/);
+const oldDefence=['North','5',...words('5♥ collect T♦ collect J♠ collect A♦ collect'),'Which honors have fallen and whether partner can still win',...words('6♣ collect 7♠ collect T♣ collect 4♥ collect 9♣ collect 4♦ collect 2♠ collect 7♥ collect 8♣ collect Defeated')];
+assert.equal(defence(oldDefence).phase,'done');
+assert.match(vm.runInContext('BridgeBoard.reviewBoard',ctx)('defend',0,oldDefence),/Which honors have fallen/);
+assert(!screen('defend',0,['North']).includes('Target 5'));
+assert(!screen('defend',1,['South']).includes('West · Dummy'));
+assert(screen('defend',1,['South','J♥']).includes('West · Dummy'));
+for(const [v,prefix,good] of [
+  [0,[...partnerLed,'5'],['5♥','7♥']],
+  [1,[...southLed,...words('3 6♠ collect T♣ collect A♥ collect')],['T♥','9♥','8♥']]
+]){
+  const atLead=defence(prefix,v);
+  assert.equal(atLead.turn,'South');
+  assert.equal(atLead.trick.length,0);
+  assert(B.panel(atLead).hint);
+  for(const c of atLead.hands.South){
+    const next=defence([...prefix,c],v);
+    assert.equal(next.continuationCorrect,good.includes(c),c);
+    assert.equal(next.decisions.at(-1).trick,v?8:3);
+  }
+  const assisted=defence([...prefix,'hint',good[0]],v);
+  assert.equal(assisted.decisions.at(-1).hint,true);
+  assert.equal(B.result(assisted).skills.defence,false);
+}
+const returned=defence([...partnerLed,...words('5 5♥ collect J♠ collect T♦ collect 6♣ collect T♣ collect 7♠ collect 9♣ collect 4♦ collect 2♠ collect 7♥ collect 8♣ collect'),'Made with overtricks']);
+verifyRound(returned);
+assert.equal(returned.nsTricks,3);
+assert.equal(B.result(returned).skills.defence,true);
+assert.equal(B.result(returned).made,true);
+assert.match(screen('defend',0,returned.actions),/North won with .*9♥/);
+const alternatives=vm.runInContext('BridgeBoard.reviewBoard',ctx)('defend',0,returned.actions);
+assert.match(alternatives,/Compare returns on trick 3/);
+assert.match(alternatives,/5♥.*6♥.*North wins · Your play/);
+assert.match(alternatives,/7♥.*A♥.*West wins/);
+assert(!screen('defend',0,[...partnerLed,'5','7♥']).includes('Compare returns'));

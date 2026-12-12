@@ -62,3 +62,45 @@ test('Clean checks skip the remedial example; lesson map, saved review and inval
   assert.equal(course.load(lesson).marks[3],undefined);assert.match(root.innerHTML,/Lesson complete/);
   course.map(root);assert.match(root.innerHTML,/1 of 20 lessons complete/);assert.match(root.innerHTML,/href="#bridge\/follow"/);
 });
+
+test('The six open endings follow the first winner and play each remaining card once',()=>{
+  const {labs}=runtime();
+  const outcomes=[
+    ['West','West','West','West'],
+    ['South','South','West','South'],
+    ['South','West','North','South']
+  ];
+  for(const [i,expected] of outcomes.entries()){
+    const seats=['North','East','South','West'];
+    const winners=[];
+    for(const c of ['4♥',i===2?'5♣':'2♦']){
+      const tricks=labs.trumpEnding(i,c);
+      const cards=tricks.flatMap(t=>t.plays.map(p=>p.card));
+      assert.equal(new Set(cards).size,8);
+      assert.equal(tricks[0].plays[3].card,c);
+      assert.equal(tricks[1].plays[0].seat,tricks[0].winner);
+      for(const t of tricks){
+        for(const [n,p] of t.plays.entries())assert.equal(p.seat,seats[(seats.indexOf(t.plays[0].seat)+n)%4]);
+        winners.push(t.winner);
+      }
+    }
+    assert.deepEqual(winners,expected);
+  }
+});
+
+test('Both opening leads come from complete disjoint hands and a legal East auction',()=>{
+  const steps=runtime().course.byId.get('opening-lead').steps;
+  for(const [n,lead,points] of [[1,'K♦',10],[3,'Q♠',9]]){
+    const step=steps[n];
+    assert.equal(step.hand.length,13);
+    assert.equal(step.dummy.length,13);
+    assert.equal(new Set([...step.hand,...step.dummy]).size,26);
+    assert.equal(step.dummy.reduce((p,c)=>p+({A:4,K:3,Q:2,J:1}[c[0]]||0),0),points);
+    assert.equal(step.auction.map(([seat])=>seat).join(' '),'East South West North East South');
+    assert.equal(step.auction.map(([,bid])=>bid).join(' '),'1NT Pass '+(n===1?'3NT':'2NT')+' Pass Pass Pass');
+    assert.equal(step.choices[step.correct[0]].split(' ').at(-1),lead);
+    assert.equal(step.openingCard,lead);
+    assert(step.hand.includes(lead));
+    if(step.lead)assert.deepEqual([...step.choices].sort(),[...step.hand].sort());
+  }
+});

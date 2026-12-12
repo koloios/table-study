@@ -197,6 +197,21 @@ const BridgeCourse = (() => {
         (pureCard?CardNotes.card(c):written(lesson,c))+'</button>';
     }).join('')+'</div>';
   }
+  function leadTable(step,accepted,picks){
+    const auction='<details class="lead-auction"><summary>Completed auction · East dealt</summary><ol>'+
+      step.auction.map(([seat,bid])=>'<li>'+seat+' · '+bid+'</li>').join('')+'</ol></details>';
+    if(!step.hand)return auction;
+    const lead=step.openingCard;
+    const cards=step.hand.filter(c=>!accepted || c!==lead).map(c=>{
+      const i=step.choices.indexOf(c);
+      if(!step.lead || accepted)return CardNotes.card(c);
+      return '<button class="btn" data-study="answer" data-choice="'+i+'" aria-label="Lead '+CardNotes.name(c)+'"'+
+        (picks.includes(i)?' disabled':'')+'>'+CardNotes.card(c)+'</button>';
+    });
+    return auction+'<h3>South · You</h3><div class="cards lead-cards">'+cards.join(' ')+'</div>'+
+      (accepted?'<p>South led '+CardNotes.card(lead)+' · West plays next.</p><h3>West · Dummy</h3><div class="cards">'+
+        step.dummy.map(c=>CardNotes.card(c)).join(' ')+'</div>':'');
+  }
   function review(lesson,r) {
     if(!Object.keys(r.marks).length)return '';
     return '<details class="bridge-reference"><summary>Review your decisions</summary>'+lesson.steps.map((s,i)=>{
@@ -234,15 +249,16 @@ const BridgeCourse = (() => {
         const firstCard=accepted?null:openingCard;
         const table=openingCard && accepted?{...step,trick:[...step.trick,['South',openingCard]]}:step;
         const diagram=trickDiagram(table,firstCard);
-        const hand=!openingCard && step.hand?.length?'<p><small>South’s cards</small></p><div class="cards">'+step.hand.map(c=>CardNotes.card(c)).join(' ')+'</div>':'';
+        const hand=step.auction?leadTable(step,accepted,picks):!openingCard && step.hand?.length?'<p><small>South’s cards</small></p><div class="cards">'+step.hand.map(c=>CardNotes.card(c)).join(' ')+'</div>':'';
         root.innerHTML=intro+'<div class="grid intermediate-grid"><section class="felt bridge-situation"><span class="over">'+step.phase+' · '+mapName(advanced)+'</span><h2>At the table</h2>'+
           '<p>'+written(lesson,step.scene)+'</p>'+diagram+hand+(step.seat && !accepted?'<p>To play · '+escape(step.seat)+'</p>':'')+
           '</section><section class="panel"><h2 tabindex="-1" data-focus>'+written(lesson,step.prompt)+'</h2>'+
           (accepted?'<div class="feedback" tabindex="-1" data-feedback><strong>'+ (picks.length===1?'Your choice':'After practice')+' · '+written(lesson,step.choices[choice])+
             '</strong><p>'+written(lesson,step.why)+'</p></div>'+btn('Continue','next',true):
-            playChoices(lesson,step,mark,firstCard)+(picks.length?'<p class="feedback" tabindex="-1" data-feedback>You chose '+written(lesson,step.choices[choice])+'. '+written(lesson,step.why)+' Try the decision again.</p>':'')+
+            (step.lead?'':playChoices(lesson,step,mark,firstCard))+(picks.length?'<p class="feedback" tabindex="-1" data-feedback>You chose '+written(lesson,step.choices[choice])+'. '+written(lesson,step.lead?'That card is legal. Which diamond would North expect under your agreement?':step.why)+' Try the decision again.</p>':'')+
             (mark?.hint?'<p class="note">Hint · '+written(lesson,step.hint)+'</p>':btn('Hint','hint')))+
-          '</section></div>'+(accepted && step.experiment?'<section data-experiment></section>':'')+references(lesson);
+          '</section></div>'+(accepted && (step.experiment || step.ending)?'<section data-experiment></section>':'')+references(lesson);
+        if(accepted && step.ending)BridgeLabs.compareTrumps(root.querySelector('[data-experiment]'));
         if(accepted && step.experiment)Probability.mount(root.querySelector('[data-experiment]'),step.experiment);
         root.querySelectorAll('[data-study]').forEach(b=>b.onclick=()=>update(r=>{
           const m=r.marks[at] ||= {picks:[],hint:false};
@@ -298,16 +314,30 @@ const BridgeCourse = (() => {
           else if(plans.some(d=>!d.correct))evidence.plan='Review the second board';
           else evidence.plan=plans.some(d=>d.hint)?'With help':'Independent';
         }
+        const practiceLabel={'draw-trumps':'Play another 4♥ deal','defend':'Defend 2NT · You lead'}[lesson.id];
+        const practiceReview=practiceLabel?record.boards.map((b,i)=>{
+          if(!b.result)return '';
+          const d=b.result.decisions;
+          const observation=d.find(a=>a.continuation);
+          const defence=lesson.id==='defend';
+          const skill=defence?'defence':'plan';
+          const checks=d.filter(a=>a.skill===skill);
+          const mark=!checks.length?'No decisions recorded':checks.some(a=>!a.correct)?'Review your choices':checks.some(a=>a.hint)?'With help':'First choices correct';
+          const detail=defence?(observation?'Your return · '+CardNotes.card(observation.choice):'No return recorded'):b.result.countedTrumps?'Plan and trump count':'Plan and trick count';
+          return '<p>Board '+(i+1)+' · '+detail+' · '+mark+'</p>';
+        }).join(''):'';
         const boardReviews=record.boards.map((b,i)=>{
           if(!b?.result)return '';
           const outcome=lesson.id.endsWith('-board')?'South scored '+Number(b.result.southScore):
             escape(b.result.contract)+' · '+(b.result.made?'made':'defeated');
           return '<details class="bridge-reference" data-board-review="'+i+'"><summary>Review board '+(i+1)+' · '+outcome+'</summary><div></div></details>';
         }).join('');
-        root.innerHTML=intro+'<section class="paper"><h2 tabindex="-1" data-focus>Lesson complete</h2>'+resultList(evidence)+
+        root.innerHTML=intro+'<section class="paper"><h2 tabindex="-1" data-focus>Lesson complete</h2>'+(practiceLabel?'<h3>Short checks</h3>':'')+resultList(evidence)+
+          (practiceReview?'<h3>At the table</h3>'+practiceReview:'')+
           '<div class="actions">'+(next?link(next.id,'Continue · '+next.title,true):'<a class="btn main" href="'+mapHref(advanced)+'">See course results</a>')+
-          (count===1&&!record.boards[1]?.result?btn(record.boards[1]?.actions?.length?'Resume the other board':'Play the other board','alternate'):'')+
-          '</div>'+review(lesson,record)+boardReviews+'</section>';
+          (count===1&&!record.boards[1]?.result?btn(record.boards[1]?.actions?.length?'Resume the other board':practiceLabel || 'Play the other board','alternate'):'')+
+          '</div>'+review(lesson,record)+boardReviews+'</section>'+(lesson.id==='trump'?'<section data-experiment></section>':'');
+        if(lesson.id==='trump')BridgeLabs.compareTrumps(root.querySelector('[data-experiment]'));
         root.querySelectorAll('[data-board-review]').forEach(details=>details.ontoggle=()=>{
           const box=details.querySelector('div');
           if(details.open && !box.hasChildNodes()){

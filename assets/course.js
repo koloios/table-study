@@ -4,8 +4,8 @@
   // A cached entry page can still request the pre-release script URLs.
   if(typeof Probability==='undefined' || typeof CardNotes==='undefined' || typeof CardNotes.name!=='function' || typeof Course==='undefined' || typeof Course.riverHand!=='function' || typeof Strategy==='undefined' || typeof Capstone==='undefined' || typeof BigBlindHand==='undefined' || typeof Assessment==='undefined' || typeof ValueBetting==='undefined' || typeof MixedRiver==='undefined' || typeof RiverRead==='undefined' || typeof BridgeCourse==='undefined' || typeof BridgeBoard==='undefined' || typeof BridgeLabs==='undefined' || !Course.units.some(u=>u.id==='flop-odds')){
     const url=new URL(location.href);
-    if(url.searchParams.get('edition')!=='table-plans'){
-      url.searchParams.set('edition','table-plans');
+    if(url.searchParams.get('edition')!=='trumps-defence'){
+      url.searchParams.set('edition','trumps-defence');
       location.replace(url.href);
     } else app.textContent='The lesson files could not load. Refresh this page to try again.';
     return;

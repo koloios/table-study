@@ -545,3 +545,93 @@ test('A solo learner can finish both Bridge tracks, review the capstones and kee
   await page.getByText('8 of 8 units complete').waitFor();
   assert.deepEqual(errors,[]);
 });
+
+async function passShortChecks(page,answers){
+  for(const i of answers){
+    await page.locator('[data-choice="'+i+'"]').click();
+    await button(page,'Continue').click();
+    await page.locator('[data-study=next]').waitFor({state:'detached'});
+  }
+}
+test('Trump comparisons change the winning seat and count opposing hearts only after commitment',async t=>{
+  const {page}=await open(t,'/#bridge/trump');
+  page.setDefaultTimeout(15000);
+  await page.setViewportSize({width:390,height:844});
+  await passShortChecks(page,[0]);
+  await button(page,'South').click();
+  const experiment=page.locator('[data-experiment]');
+  await experiment.locator('[data-try-card="4♥"]').press('Enter');
+  assert.match(await experiment.innerText(),/2 of 2/);
+  await button(page,'No-trump').click();
+  assert.equal(await experiment.locator('[role=status]').innerText(),'');
+  await experiment.locator('[data-try-card="4♥"]').click();
+  assert.match(await experiment.innerText(),/0 of 2/);
+  await button(page,'New hand · North has the ace').click();
+  await experiment.locator('[data-try-card="5♣"]').press('Enter');
+  assert.match(await experiment.innerText(),/North wins.*South wins.*2 of 2/s);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.goto('/#bridge/draw-trumps');
+  await passShortChecks(page,[0,1,0]);
+  await button(page,'West').click();
+  await button(page,'Lose up to three tricks and draw trumps').click();
+  const card=c=>page.locator('[data-board-card="'+c+'"]');
+  await card('3♥').click();
+  await page.getByText(/You hold diamonds/).waitFor();
+  for(const [a,b] of [['5♦','K♦'],['A♥','3♥'],['K♥','7♥']]){
+    await card(a).click();await card(b).click();await button(page,'Collect the trick').click();
+  }
+  await page.getByRole('heading',{name:'Count the opposing trumps'}).waitFor();
+  await page.reload();
+  assert.equal(await page.locator('.trump-tally').count(),0);
+  assert.equal(await page.locator('.bridge-plays li').count(),3);
+  await button(page,'Hint').click();
+  await page.getByText(/Start with thirteen hearts/).waitFor();
+  await button(page,'1').press('Enter');
+  await page.locator('.trump-tally').getByText('1 left').waitFor();
+  await card('Q♥').click();await page.locator('.trump-tally').getByText('0 left').waitFor();
+  await page.reload();
+  await page.getByRole('heading',{name:'Play from dummy · Trick 4'}).waitFor();
+  assert.equal(await page.locator('.trump-tally .note-card').count(),5);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+});
+
+test('South leads before dummy appears and returns North’s suit after an interrupted defence',async t=>{
+  const {page}=await open(t,'/#bridge/opening-lead');
+  page.setDefaultTimeout(15000);
+  await passShortChecks(page,[0]);
+  assert.equal(await page.locator('.lead-cards button').count(),13);
+  await button(page,'Lead queen of diamonds').press('Enter');
+  await page.getByText(/That card is legal/).waitFor();
+  assert.equal(await page.getByText('West · Dummy').count(),0);
+  await button(page,'Lead king of diamonds').press('Enter');
+  await page.getByText('West · Dummy').waitFor();
+  await page.reload();
+  assert.equal(await page.locator('.lead-cards .note-card').count(),12);
+  await button(page,'Continue').click();
+  await page.locator('[data-study=next]').waitFor({state:'detached'});
+  await passShortChecks(page,[1,1]);
+  await page.getByRole('link',{name:/Continue · Defend with a hidden partner/}).click();
+  await passShortChecks(page,[0,1,0,1]);
+  await button(page,'North').click();
+  await page.getByText('East · Dummy').waitFor();
+  assert.doesNotMatch(await page.locator('.felt').innerText(),/Target 5|North · Dummy/);
+  await button(page,'5 tricks').click();
+  const card=c=>page.locator('[data-board-card="'+c+'"]');
+  for(const c of ['4♥','A♦']){
+    await card(c).press('Enter');
+    await button(page,'Collect the trick').click();
+  }
+  await page.getByRole('heading',{name:'Read the opening suit'}).waitFor();
+  await button(page,'5').click();
+  await page.getByText(/Try to develop partner/).waitFor();
+  await page.reload();
+  await page.getByText(/Defence · 1 won · Target 5/).waitFor();
+  assert.equal(await page.locator('[data-board-card]').count(),11);
+  await card('7♥').press('Enter');
+  // The seven draws West's ace. Returning partner’s suit still meets the goal.
+  await page.getByRole('heading',{name:'West wins trick 3'}).waitFor();
+  assert.equal(await page.getByText(/Compare returns on trick/).count(),0);
+  const saved=await page.evaluate(()=>BridgeCourse.load(BridgeCourse.byId.get('defend')).boards[0]);
+  assert.equal(saved.actions.at(-1),'7♥');
+  assert.match(await page.locator('.feedback').innerText(),/Correct.*5♥.*7♥/s);
+});

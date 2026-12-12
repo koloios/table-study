@@ -203,7 +203,119 @@ const BridgeBoard = (() => {
     if(spent && !s.v)return 'Trick '+(s.tricks.indexOf(spent)+1)+' · South’s ace and North’s king fell on the same trick. Those two honors won one trick together and the king could no longer bring you back to dummy.';
     return 'No direct crossing from South to dummy’s long suit was observed. Check the trick history to see how North gained or lost the lead.';
   }
+  const coached=id=>['full-nt','draw-trumps','defend'].includes(id);
+  function suitPlan(s){
+    const options=s.v?['Use every heart in dummy to draw trumps','Keep a heart in dummy to ruff a spade','Ruff the first spade in dummy']:
+      ['Lose up to four tricks and draw trumps','Lose up to three tricks and draw trumps','Lose up to three tricks and ruff a club in dummy now'];
+    return s.v?{title:'Find a use for dummy’s hearts',text:'West leads a spade. South has three low spades. Which plan could turn one of them into a trick?',
+      options,answer:options[1],hint:'North must follow this spade. Count how many spades will be left there.',
+      why:'North must play 5♠ now. On a later spade, dummy can ruff with a heart. An opponent playing after dummy could still overruff with a higher heart.'}:
+      {title:'Plan for ten tricks',text:'How many tricks can you afford to lose in this deal? Which plan protects your high side cards from a ruff?',
+        options,answer:options[1],hint:'Subtract ten from thirteen. Compare the length of the clubs in the two hands.',
+        why:'13 − 10 = 3 losses available. Count one likely club loser to A♣ above K♣ Q♣ J♣. Both hands have four clubs, so dummy must follow clubs for now. Draw hearts to protect the later club winners.'};
+  }
+  // Reconstruct the starting count from the two visible hands and play, including ruffs and discards.
+  function trumpCount(s){
+    const suit=s.b.strain;
+    const played=[...s.tricks.flatMap(t=>t.plays),...s.trick].filter(p=>p.card[1]===suit);
+    const seen=played.filter(p=>!ns(p.seat));
+    const own=[...s.hands.North,...s.hands.South].filter(c=>c[1]===suit).length+
+      played.length-seen.length;
+    return {initial:13-own,seen,left:13-own-seen.length};
+  }
+  function recountTrumps(s){
+    const {initial,seen,left}=trumpCount(s);
+    const options=Array.from({length:initial+1},(_,i)=>String(i));
+    const short=s.v && !s.hands.North.some(c=>c[1]==='♠') && s.hands.North.some(c=>c[1]==='♥') && s.hands.South.some(c=>c[1]==='♠');
+    const nextPlay=short?'Dummy can still ruff a spade. Consider that use before drawing every heart.':
+      left?'A defender might still ruff a side winner. Check whether you can draw the remaining hearts.':'Neither defender can ruff now. Look for side winners.';
+    return {title:'Count the opposing trumps',text:'Your side started with eight hearts. Look through the tricks so far. How many hearts do West and East still hold together?',
+      options,answer:String(left),hint:'Start with thirteen hearts. Subtract your side’s starting eight, then subtract each heart played by West or East, even on a side suit.',
+      why:'13 − 8 = '+initial+' opposing hearts at the start. '+(seen.length?'You saw '+seen.map(p=>p.card).join(' ')+'. ':'Neither defender played a heart. ')+initial+' − '+seen.length+' = '+left+' left. '+nextPlay};
+  }
+  function trumpReview(s){
+    const count=trumpCount(s);
+    const ruff=s.tricks.findIndex(t=>t.plays[0].card[1]!=='♥' && t.winner==='North' && t.plays.some(p=>p.seat==='North' && p.card[1]==='♥'));
+    const last=count.seen.at(-1);
+    const cleared=s.tricks.findIndex(t=>t.plays.includes(last));
+    const summary=cleared<0?'':'The last opposing heart, '+last.card+', fell on trick '+(cleared+1)+'. ';
+    if(ruff>=0){
+      const t=s.tricks[ruff], card=t.plays.find(p=>p.seat==='North').card;
+      return summary+'On trick '+(ruff+1)+', dummy ruffed a '+names[t.plays[0].card[1]].slice(0,-1)+' with '+card+' and won the lead.';
+    }
+    const cut=s.tricks.findIndex(t=>!ns(t.winner) && t.plays[0].card[1]!=='♥' && t.plays.some(p=>p.seat===t.winner && p.card[1]==='♥'));
+    if(cut>=0)return summary+'On trick '+(cut+1)+', '+s.tricks[cut].winner+' won by ruffing while an opposing trump was still out.';
+    const rounds=s.tricks.filter(t=>t.plays[0].card[1]==='♥' && ns(t.plays[0].seat)).length;
+    return summary+'Your side led hearts '+rounds+' '+(rounds===1?'time':'times')+'. '+(s.v?'Dummy never won a trick by ruffing.':'Neither defender won a side suit by ruffing.');
+  }
+  function defensiveEvidence(s){
+    const plays=s.tricks.flatMap(t=>t.plays);
+    const lead=plays[0], suit=lead.card[1];
+    const label=names[suit];
+    const voidPlay=s.tricks.flatMap(t=>t.plays.slice(1).filter(p=>t.plays[0].card[1]===suit && p.card[1]!==suit)).at(-1);
+    if(voidPlay){
+      const options=['Has no '+label,'Still holds the highest '+label.slice(0,-1),'Must hold another '+names[voidPlay.card[1]].slice(0,-1)];
+      return {title:'Read the discard',text:'On a '+label.slice(0,-1)+' lead, '+voidPlay.seat+' played '+voidPlay.card+'. What does the discard alone prove?',
+        options,answer:options[0],hint:'Could that seat legally throw another suit while holding the suit led?',
+        why:voidPlay.seat+' had to follow suit if possible. The discard proves a void in '+label+'. It does not tell you the length of another suit.'};
+    }
+    const dummy=partner(s.declarer);
+    const visible=new Set([...s.hands.South,...s.hands[dummy],...plays.map(p=>p.card)]);
+    const missing=deck.filter(c=>c[1]===suit && !visible.has(c));
+    const shown=plays.filter(p=>p.card[1]===suit);
+
+    const ours=s.hands.South.filter(c=>c[1]===suit).length;
+    const theirs=s.hands[dummy].filter(c=>c[1]===suit).length;
+    // Include common slips such as omitting dummy or the played cards.
+    const options=[...new Set([missing.length,missing.length-1,missing.length+1,13-shown.length-ours,13-ours-theirs])]
+      .filter(n=>n>=0 && n<=13).sort((a,b)=>a-b).map(String);
+    return {title:'Read the opening suit',text:lead.seat+' led '+lead.card+'. How many '+label+' remain in the two hidden hands, North and '+s.declarer+', combined?',
+      options,answer:String(missing.length),hint:'Subtract all the '+label+' played so far, then those still in South and dummy, from thirteen.',
+      why:'Played '+shown.map(p=>p.card).join(' ')+'. South still has '+ours+' and dummy has '+theirs+'. 13 − '+shown.length+' − '+ours+' − '+theirs+' = '+missing.length+' hidden. '+(missing.length?'The hidden hands share '+missing.join(' ')+'.':'All thirteen are accounted for.')};
+  }
+  function defenceReview(s){
+    const d=s.decisions.find(d=>d.continuation);
+    if(!d)return 'No continuation was tested on this line. The contract result alone cannot show which card you would return.';
+    const t=s.tricks[d.trick-1];
+    const win=t.plays.find(p=>p.seat===t.winner);
+    return 'Trick '+d.trick+' · South played '+d.choice+'. '+t.winner+' won with '+win.card+'. '+d.explanation;
+  }
+  // Explore the same decision only after the last trick. The returned
+  // cards are legal alternatives at that moment, played against the same
+  // local opponents. No hypothetical action goes into the learner's log.
+  function compareReturns(s){
+    if(s.phase!=='done' || s.id!=='defend' || s.v)return '';
+    const decision=s.decisions.find(d=>d.continuation);
+    if(!decision)return '';
+    const prefix=s.actions.slice(0,s.actions.indexOf(decision.choice));
+    const before=resume(s.id,s.v,prefix);
+    const options=defenceChoice(before).good;
+    if(options.length<2)return '';
+    const lines=options.map(card=>{
+      const trial=resume(s.id,s.v,[...prefix,card]);
+      const w=winner(trial.trick,'NT');
+      const log=trial.trick.map(p=>p.seat+' '+CardNotes.card(p.card)).join(' · ');
+      return '<li>'+log+'<br><strong>'+w+' wins'+(card===decision.choice?' · Your play':'')+'</strong></li>';
+    });
+    return '<details class="bridge-reference"><summary>Compare returns on trick '+decision.trick+'</summary>'+
+      '<p>Same deal, same computer players. Each return follows North’s suit. Watch which card West plays next.</p>'+
+      '<ul class="bridge-plays">'+lines.join('')+'</ul><p>These replies belong to this deal. You could choose the suit before seeing West’s hand, but you could not know West’s reply.</p></details>';
+  }
+  function playReview(s){
+    if(s.id==='full-nt')return {title:'Getting to dummy',body:entryReview(s)};
+    if(s.id==='draw-trumps')return {title:'Where the trumps went',body:trumpReview(s)};
+    if(s.id==='defend' && !s.legacyPlan)return {title:'Your continuation',body:defenceReview(s)};
+    return null;
+  }
   function plan(s) {
+    if(s.id==='draw-trumps' && !s.legacyPlan)return suitPlan(s);
+    if(s.id==='defend' && !s.legacyPlan){
+      const needed=6+Number(s.contract[0]), target=14-needed;
+      const options=['4 tricks','5 tricks','6 tricks','7 tricks'];
+      return {title:'Set a defensive target',text:'South plays only for South. North is your partner. How many tricks must you win together to defeat '+s.contract+'?',
+        options,answer:target+' tricks',hint:'Find declarer’s target first. Leave declarer one trick short out of thirteen.',
+        why:'Declarer needs '+needed+'. Leave declarer at most '+(needed-1)+'. That takes 13 − '+(needed-1)+' = '+target+' defensive tricks.'};
+    }
     if(s.id==='full-nt' && !s.legacyPlan)return openingPlan(s);
     const dummy=partner(s.declarer), strain=s.contract.slice(1);
     if(s.declarer!=='South') {
@@ -226,6 +338,8 @@ const BridgeBoard = (() => {
     return {title:'Plan your source of tricks',text:'Examine '+names[suit]+' in the two visible hands. Which plan fits that suit?',options,answer:options[hasRun?0:1],why:hasRun?'Your two hands hold the top honors together. Check which hand will remain on lead as you cash them.':'The defenders hold the ace. Force it out while you have an entry to the remaining high cards.'};
   }
   function midway(s) {
+    if(!s.legacyPlan && s.id==='draw-trumps')return recountTrumps(s);
+    if(!s.legacyPlan && s.id==='defend')return defensiveEvidence(s);
     if(s.id==='full-nt' && !s.legacyPlan){
       const task=crossingPlan(s);
       if(task)return task;
@@ -268,7 +382,22 @@ const BridgeBoard = (() => {
   }
   function defenceChoice(s) {
     if(s.phase!=='play' || ns(s.declarer) || s.turn!=='South' || s.returnAsked)return null;
+    if(s.id==='defend' && !s.legacyPlan && !s.v){
+      if(s.trick.length || !s.tricks.length)return null;
+      const suit=s.tricks[0].plays[0].card[1];
+      const good=s.hands.South.filter(c=>c[1]===suit);
+      if(!good.length || good.length===s.hands.South.length)return null;
+      return {good,prompt:'You won the lead. Try to develop partner’s opening suit. Which card would you return?',
+        hint:'Look at North’s first lead in the history. Lead that suit back if you still have it.',
+        why:'North led '+s.tricks[0].plays[0].card+'. '+good.join(' or ')+' returns that suit. Even if declarer wins now, the return can help establish partner’s cards.'};
+    }
     const cash=returnWinners(s);
+    if(s.id==='defend' && !s.legacyPlan){
+      if(!cash.length || cash.length===s.hands.South.length)return null;
+      return {good:cash,prompt:'You are back on lead. Take a sure trick in the opening suit.',
+        hint:'Start with the ace in that suit. Cross out ranks already played. Which top ranks do you still hold?',
+        why:'The cards already played leave '+cash.join(' or ')+' high in the opening suit. Each wins immediately in no-trump.'};
+    }
     if(cash.length)return {good:cash,prompt:'South has regained the lead. Cash an established winner in the opening suit. Check the history for honors already played.',
       why:'The public play leaves '+cash.join(' or ')+' high in the opening suit. Any of these cards cashes a defensive trick now.'};
     if(s.trick.length!==3)return null;
@@ -285,6 +414,12 @@ const BridgeBoard = (() => {
       why:partnerAhead?'North already has the winning card. Playing '+good.join(' or ')+' lets North keep the lead.':
       'The three cards already played show the card to beat. '+good.join(' or ')+' takes the trick.'};
   }
+  // The first plan in older saves used different option labels. Keep their
+  // original questions and continuation rules for the whole replay.
+  function oldOpening(s,choice){
+    return s.phase==='plan' && !s.hinted && coached(s.id) && choice!=='hint' &&
+      !plan(s).options.includes(choice) && plan({...s,legacyPlan:true}).options.includes(choice);
+  }
   function apply(s,choice) {
     if(typeof choice!=='string')return false;
     const decisionCount=s.decisions.length;
@@ -295,7 +430,7 @@ const BridgeBoard = (() => {
       record(s,'turn',card,false,why);s.feedback=s.decisions.at(-1);
       s.actions.push(choice);s.illegalThisTurn=true;return true;
     }
-    if(s.id==='full-nt' && (s.phase==='plan' || s.phase==='midway') && choice==='hint'){
+    if(coached(s.id) && choice==='hint'){
       if(s.hinted || !panel(s).hint)return false;
       s.hinted=true;
       s.actions.push(choice);
@@ -318,7 +453,7 @@ const BridgeBoard = (() => {
       record(s,'turn',choice,choice===s.turn,'The opening lead comes from '+s.turn+', one seat clockwise from declarer '+s.declarer+'.');
       s.phase='play';
     }else if(s.phase==='plan' || s.phase==='midway'){
-      if(s.id==='full-nt' && s.phase==='plan' && ['Cash a run of top cards','Establish the suit by forcing out the ace'].includes(choice))s.legacyPlan=true;
+      if(oldOpening(s,choice))s.legacyPlan=true;
       const task=s.phase==='plan'?plan(s):midway(s);
       if(!task.options.includes(choice))return false;
       const correct=task.valid?task.valid.includes(choice):choice===task.answer;
@@ -328,11 +463,17 @@ const BridgeBoard = (() => {
     }else if(s.phase==='play'){
       if(!human(s) || !legal(s.hands[s.turn],s.trick).includes(choice))return false;
       if(!s.trick.length && !s.tricks.length && s.b.lead && !ns(s.declarer)){
-        record(s,'defence',choice,choice===s.b.lead,'The agreed opening lead on this board is '+s.b.lead+', the top of the touching sequence.');
+        record(s,'defence',choice,choice===s.b.lead,s.id==='defend'?
+          'Our agreement here uses J♥, the top of J♥ 10♥ 9♥ below the ace. Keep A♥ as a later winner.':
+          'The agreed opening lead on this board is '+s.b.lead+', the top of the touching sequence.');
       }
       const task=defenceChoice(s);
       if(task){
         record(s,'defence',choice,task.good.includes(choice),task.why);
+        if(s.id==='defend' && !s.legacyPlan){
+          Object.assign(s.decisions.at(-1),{continuation:true,trick:s.tricks.length+1});
+          if(s.hinted){s.decisions.at(-1).hint=true;s.hinted=false;}
+        }
         s.returnAsked=true;s.continuationCorrect=task.good.includes(choice);
       }
       s.illegalThisTurn=false;play(s,choice);
@@ -343,8 +484,10 @@ const BridgeBoard = (() => {
       if(ns(w))s.nsTricks++;
       const earliestPause=s.id==='full-nt' && !s.legacyPlan?1:2;
       const defenceWon=s.tricks.length>=earliestPause && ns(w)!==ns(s.declarer);
+      const counted=s.id==='draw-trumps' && !s.legacyPlan &&
+        s.tricks.filter(t=>t.plays[0].card[1]===s.b.strain).length>=2;
       if(s.tricks.length===13)s.phase='score';
-      else if(!s.reviewed && (s.tricks.length===6 || defenceWon)){
+      else if(!s.reviewed && (s.tricks.length===6 || defenceWon || counted)){
         s.reviewed=true;s.phase='midway';
       }else s.phase='play';
     }else if(s.phase==='score'){
@@ -387,6 +530,7 @@ const BridgeBoard = (() => {
     for (const d of s.decisions)skills[d.skill]=(skills[d.skill]??true) && d.correct && !d.hint;
     return {...totals(s),contract:s.contract,declarer:s.declarer,nsTricks:s.nsTricks,
       ...(s.id==='full-nt'?{entry:entryReview(s)}:{}),
+      ...(s.id==='draw-trumps' && !s.legacyPlan?{countedTrumps:s.reviewed}:{}),
       previousBoard:s.previousBoard,continuationCorrect:s.continuationCorrect,skills,decisions:s.decisions.map(d=>({...d})),actions:[...s.actions]};
   }
   const title={
@@ -406,18 +550,24 @@ const BridgeBoard = (() => {
     if(s.phase==='play'){
       const first=!s.trick.length && !s.tricks.length;
       const task=defenceChoice(s);
-      const text=first && !ns(s.declarer)?'Lead the top of a touching honor sequence under this board’s agreement. Dummy appears after the lead.':
+      const text=first && s.id==='defend'?'Lead from your longest suit. Under this agreement, lead the top of a three-card sequence below the ace. West becomes dummy after your lead.':
+        first && !ns(s.declarer)?'Lead the top of a touching honor sequence under this board’s agreement. Dummy appears after the lead.':
         task?task.prompt:
+        s.trick.length && s.id==='draw-trumps' && !s.hands[s.turn].some(c=>c[1]===s.trick[0].card[1])?
+          'You have no '+names[s.trick[0].card[1]]+'. '+(s.hands[s.turn].some(c=>c[1]==='♥')?'You may play a heart or discard if you hold another suit.':'Choose a discard.'):
         s.trick.length?'Follow '+names[s.trick[0].card[1]]+' if you can.':'Choose a suit to lead.';
-      return {title:(s.turn==='South'?'Play from South':'Play from dummy')+' · Trick '+(s.tricks.length+1),text,options:[]};
+      return {title:(s.turn==='South'?'Play from South':'Play from dummy')+' · Trick '+(s.tricks.length+1),text,options:[],hint:task?.hint};
     }
     if(s.phase==='collect'){
       const w=winner(s.trick,s.contract.slice(1));
-      return {title:w+' wins trick '+(s.tricks.length+1),text:s.tricks.length===12?'The play is complete. Add this last trick before scoring.':w+' leads the next trick.',options:['collect']};
+      const win=s.trick.find(p=>p.seat===w).card;
+      const ruff=s.id==='draw-trumps' && win[1]==='♥' && s.trick[0].card[1]!=='♥';
+      const trumpNote=ruff?w+' was out of '+names[s.trick[0].card[1]]+' and ruffed with '+win+'. ':'';
+      return {title:w+' wins trick '+(s.tricks.length+1),text:trumpNote+(s.tricks.length===12?'The play is complete. Add this last trick before scoring.':w+' leads the next trick.'),options:['collect']};
     }
     if(s.phase==='reassign')return {title:'Take the assigned seat on a new board',text:'Your calls produced '+(s.contract?s.contract+' by '+s.declarer:'a passed-out board')+'. The score for that board stands. Play a different, preassigned deal as '+(s.id==='declare-board'?'declarer':'a defender')+' to complete the play portion of this capstone.',options:['assigned']};
     if(s.phase==='score'){
-      if(!capstone(s.id))return {title:'Did the contract make?',text:s.declarer+' played '+s.contract+' and took '+totals(s).declarerTricks+' tricks. Compare this with the contract target.',options:scoreOptions(s)};
+      if(!capstone(s.id))return {title:'Did the contract make?',text:s.declarer+' played '+s.contract+' and took '+totals(s).declarerTricks+' tricks. Compare this with '+(ns(s.declarer)?'the contract target.':'declarer’s target of '+(6+Number(s.contract[0]))+'.'),options:scoreOptions(s)};
       return {title:'Score the board from South’s side',text:s.contract?
         'Declarer took '+totals(s).declarerTricks+' tricks in '+s.contract+'. '+(s.v?'Both sides are vulnerable.':'Neither side is vulnerable.')+' Which undoubled duplicate score goes to North–South?':
         'The board was passed out. What does North–South score?',options:scoreOptions(s),
@@ -429,7 +579,7 @@ const BridgeBoard = (() => {
   function reviewBoard(id,variant,actions) {
     const s=resume(id,variant);
     const reviews=[];
-    const prose=value=>id==='full-nt'?CardNotes.text(value):value;
+    const prose=value=>coached(id)?CardNotes.text(value):value;
     for(const action of actions) {
       const n=s.decisions.length;
       const dummy=s.declarer && partner(s.declarer);
@@ -440,7 +590,7 @@ const BridgeBoard = (() => {
       const auction=s.auction.map(a=>a.seat+' '+a.bid).join(' · ');
       const played=s.tricks.map(t=>t.plays.map(p=>p.seat+' '+CardNotes.card(p.card)).join(' · ')+' ('+t.winner+')');
       const stage=s.phase,contract=s.contract,number=s.tricks.length+1;
-      const legacy=stage==='plan' && id==='full-nt' && action!=='hint' && !openingPlan(s).options.includes(action);
+      const legacy=oldOpening(s,action);
       const prompt=legacy?plan({...s,legacyPlan:true}).text:panel(s).text;
       if(!apply(s,action))return '';
       if(s.decisions.length>n){
@@ -454,14 +604,22 @@ const BridgeBoard = (() => {
     }
     if(s.phase!=='done')return '';
     const original=deal(id,variant,s.recovery).hands;
-    return (id==='full-nt'?'<p>'+CardNotes.text(entryReview(s))+'</p>':'')+reviews.join('')+'<details><summary>Reveal the four starting hands'+(s.recovery?' on the assigned board':'')+'</summary>'+
+    const summary=playReview(s);
+    return (summary?'<p>'+CardNotes.text(summary.body)+'</p>':'')+compareReturns(s)+reviews.join('')+'<details><summary>Reveal the four starting hands'+(s.recovery?' on the assigned board':'')+'</summary>'+
       seats.map(seat=>'<p>'+seat+' · '+original[seat].map(c=>CardNotes.card(c)).join(' ')+'</p>').join('')+'</details>';
   }
   function tableStatus(s,task){
-    const target=6+Number(s.contract[0]), left=13-s.tricks.length, need=target-s.nsTricks;
-    const count=s.nsTricks+' won · Target '+target+' · '+left+(left===1?' trick left':' tricks left');
+    const defending=!ns(s.declarer);
+    if(defending && (s.phase==='plan' || !s.trick.length && !s.tricks.length)){
+      return '<p class="nt-turn" id="nt-turn">North–South defend · '+(s.phase==='leader'?'South is your seat.':s.trick.length?s.trick[0].seat+' led '+CardNotes.card(s.trick[0].card)+'.':'South leads.')+'</p>';
+    }
+    const declarerTarget=6+Number(s.contract[0]);
+    const target=defending?14-declarerTarget:declarerTarget;
+    const left=13-s.tricks.length, need=target-s.nsTricks;
+    const count=(defending?'Defence · ':'')+s.nsTricks+' won · Target '+target+' · '+left+(left===1?' trick left':' tricks left');
     let status=need<=0?'Contract secured':need>left?'Contract down':need+' more needed';
-    if(s.phase==='midway' && !task.hint)status='Count the shortfall';
+    if(defending)status=need<=0?'Contract defeated':need>left?'Declarer has made the contract':need+' more to defeat '+s.contract;
+    if(s.phase==='midway' && !task.hint && !defending)status='Count the shortfall';
     if(s.phase==='score')return '<p class="nt-count">'+count+'</p>';
     const previous=s.tricks.at(-1);
     let turn=previous?previous.winner+' won trick '+s.tricks.length+'. ':'';
@@ -471,7 +629,13 @@ const BridgeBoard = (() => {
       turn+=lead?lead.seat+' led '+lead.card+' · '+(s.turn==='North'?'North (dummy)':s.turn)+' to play.':s.turn+' leads.';
     }
     if(s.phase==='collect')turn='Collect trick '+(s.tricks.length+1)+' to update the count.';
-    return '<p class="nt-count">'+count+' · '+status+'</p>'+(turn?'<p class="nt-turn" id="nt-turn">'+CardNotes.text(turn)+'</p>':'');
+    let tally='';
+    if(s.id==='draw-trumps' && !s.legacyPlan && s.reviewed && s.phase!=='midway'){
+      const {initial,seen,left}=trumpCount(s);
+      tally='<div class="trump-tally"><span>Opposing hearts · '+initial+' − '+seen.length+' = <strong>'+left+' left</strong></span>'+
+        '<span>'+seen.map(p=>CardNotes.card(p.card)).join(' ')+'</span></div>';
+    }
+    return '<p class="nt-count">'+count+' · '+status+'</p>'+tally+(turn?'<p class="nt-turn" id="nt-turn">'+CardNotes.text(turn)+'</p>':'');
   }
   function mount(root,id,variant,onFinish,initialActions=[],onSave){
     if(!Object.hasOwn(boards,id))throw new RangeError('Unknown Bridge board.');
@@ -497,31 +661,35 @@ const BridgeBoard = (() => {
     function text(value){return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
     function render(focus=false){
       const task=panel(s);
-      const lesson8=id==='full-nt';
-      const prose=value=>lesson8?CardNotes.text(value):text(value);
+      const teaching=coached(id);
+      const prose=value=>teaching?CardNotes.text(value):text(value);
       const dummy=s.contract?partner(s.declarer):null;
       const showDummy=dummy && (s.trick.length || s.tricks.length || s.phase==='done');
       function hand(seat){
         const active=s.phase==='play' && s.turn===seat && human(s);
         const cards=s.hands[seat].slice().sort((a,b)=>suits.indexOf(a[1])-suits.indexOf(b[1]) || rank(b)-rank(a));
         return '<h3>'+seat+(seat===dummy?' · Dummy':'')+'</h3><div class="cards">'+cards.map(c=>active?
-          '<button type="button" class="card '+('♥♦'.includes(c[1])?'red':'')+'" data-board-card="'+c+'" aria-describedby="'+(lesson8?'nt-turn ':'')+'bridge-board-instruction" aria-label="'+CardNotes.name(c)+'">'+(c[0]==='T'?'10':c[0])+'<span>'+c[1]+'</span></button>':CardNotes.card(c)).join(' ')+'</div>';
+          '<button type="button" class="card '+('♥♦'.includes(c[1])?'red':'')+'" data-board-card="'+c+'" aria-describedby="'+(teaching?'nt-turn ':'')+'bridge-board-instruction" aria-label="'+CardNotes.name(c)+'">'+(c[0]==='T'?'10':c[0])+'<span>'+c[1]+'</span></button>':CardNotes.card(c)).join(' ')+'</div>';
       }
       const earlier=s.previousBoard?'<details><summary>Earlier auction and result</summary><p>'+s.previousBoard.auction.map(a=>a.seat+' '+a.bid).join(' · ')+'</p><p>North–South scored '+s.previousBoard.southScore+' on that board.</p></details>':'';
       function tricks(t){return t.map(p=>p.seat+' '+CardNotes.card(p.card)).join(' · ');}
       const auction=s.auction.length?'<details open><summary>Auction</summary><ol>'+s.auction.map(a=>'<li>'+a.seat+' · '+a.bid+'</li>').join('')+'</ol></details>':'';
       const history=s.tricks.length?'<details><summary>Trick history</summary><ol>'+s.tricks.map(t=>'<li>'+tricks(t.plays)+' · '+t.winner+' won</li>').join('')+'</ol></details>':'';
-      const header=lesson8?(s.v?'Board 2 of 2 · On your own':'Board 1 of 2 · Guided play'):title[id]+' · '+(s.v?'Both vulnerable':'Neither vulnerable');
+      const pause=teaching && !s.legacyPlan && id!=='full-nt' && s.phase==='midway';
+      const evidence=pause?'<ol class="bridge-plays" aria-label="Collected tricks">'+s.tricks.map(t=>'<li>'+tricks(t.plays)+'</li>').join('')+'</ol>':'';
+      const header=id==='full-nt'?(s.v?'Board 2 of 2 · On your own':'Board 1 of 2 · Guided play'):
+        teaching?title[id]+(s.v?' · Another deal':' · Guided play'):title[id]+' · '+(s.v?'Both vulnerable':'Neither vulnerable');
+      const summary=s.phase==='done'?playReview(s):null;
       const hint=task.hint?(s.hinted?'<p class="note">'+prose(task.hint)+'</p>':'<button type="button" class="plain" data-board-hint>Hint</button>'):'';
       root.innerHTML='<div class="grid"><section class="felt"><span class="over">'+header+'</span><h2>'+
         (s.contract?(s.recovery?'Assigned contract · ':'')+s.contract+' · '+s.declarer+' declares':s.phase==='auction'?'Dealer · South':'Passed out')+'</h2>'+
-        (lesson8?tableStatus(s,task):'<p>Tricks won · North–South '+s.nsTricks+' · East–West '+(s.tricks.length-s.nsTricks)+'</p>')+
+        (teaching?tableStatus(s,task):'<p>Tricks won · North–South '+s.nsTricks+' · East–West '+(s.tricks.length-s.nsTricks)+'</p>')+
         (showDummy && dummy!=='South'?hand(dummy):'')+hand('South')+(s.trick.length?'<p>Suit led · '+names[s.trick[0].card[1]]+'</p><p>'+tricks(s.trick)+'</p>':'')+
-        '</section><section class="panel"><h2 tabindex="-1" data-board-focus>'+task.title+'</h2><p id="bridge-board-instruction">'+task.text+'</p>'+
+        '</section><section class="panel"><h2 tabindex="-1" data-board-focus>'+task.title+'</h2><p id="bridge-board-instruction">'+(s.phase==='collect'?prose(task.text):task.text)+'</p>'+evidence+
         (task.help?'<details><summary>'+(s.phase==='score'?'Score card':'Partnership card')+'</summary><p>'+task.help+'</p></details>':'')+
         '<div class="actions">'+task.options.map((value,i)=>'<button type="button" class="btn" data-board-choice="'+i+'">'+(value==='collect'?'Collect the trick':value==='assigned'?'Play the assigned board':prose(value))+'</button>').join('')+'</div>'+hint+
-        '<div class="feedback" role="status">'+(lesson8 && s.feedback?.skill==='plan'?(s.feedback.correct?'Correct. ':'Recheck your plan. '):'')+prose(s.feedback?.explanation || '')+'</div>'+
-        (s.phase==='done'?(lesson8?'<h3>Getting to dummy</h3><p>'+prose(entryReview(s))+'</p>':'')+'<details><summary>Review your decisions</summary><ol>'+s.decisions.map(d=>'<li>'+prose(d.choice)+(d.hint?' · Hint used':'')+' · '+prose(d.explanation)+'</li>').join('')+'</ol></details><button type="button" class="btn main" data-board-finish>Finish board</button>':'')+
+        '<div class="feedback" role="status">'+(teaching && ['plan','defence'].includes(s.feedback?.skill)?(s.feedback.correct?'Correct. ':'Recheck your choice. '):'')+prose(s.feedback?.explanation || '')+'</div>'+
+        (s.phase==='done'?(summary?'<h3>'+summary.title+'</h3><p>'+prose(summary.body)+'</p>':'')+compareReturns(s)+'<details><summary>Review your decisions</summary><ol>'+s.decisions.map(d=>'<li>'+prose(d.choice)+(d.hint?' · Hint used':'')+' · '+prose(d.explanation)+'</li>').join('')+'</ol></details><button type="button" class="btn main" data-board-finish>Finish board</button>':'')+
         '</section></div>'+auction+earlier+history;
       for(const b of root.querySelectorAll('[data-board-choice]'))b.onclick=()=>choose(task.options[Number(b.dataset.boardChoice)]);
       if(task.hint && !s.hinted)root.querySelector('[data-board-hint]').onclick=()=>choose('hint');

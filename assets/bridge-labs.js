@@ -122,5 +122,53 @@ const BridgeLabs=(()=>{
       else act(a);
     });
   }
-  return {entry,distribution};
+  // West, North and East have already played. South's choice leaves one
+  // forced card per seat. Rotate the last trick to the actual winner.
+  function trumpEnding(index,card){
+    const trump=index?'♥':'NT';
+    const first=['West','North','East','South'].map((seat,i)=>({
+      seat,card:[index===2?'2♠':'A♠',index===2?'A♠':'2♠','3♠',card][i]
+    }));
+    const leader=BridgeBoard.winner(first,trump);
+    const last={West:'K♣',North:'2♣',East:'3♣',South:card==='4♥'?(index===2?'5♣':'2♦'):'4♥'};
+    const second=[];
+    for(let seat=leader;second.length<4;seat=next(seat))second.push({seat,card:last[seat]});
+    return [{plays:first,winner:leader},{plays:second,winner:BridgeBoard.winner(second,trump)}];
+  }
+  function compareTrumps(host){
+    const cases=['No-trump','Hearts are trumps','New hand · North has the ace'];
+    let index=1;
+    const log=plays=>plays.map(p=>p.seat+' '+CardNotes.card(p.card)).join(' · ');
+    function select(i){
+      index=i;
+      const table=trumpEnding(i,'4♥')[0].plays.slice(0,3);
+      host.querySelectorAll('[data-layout]').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+      host.querySelector('[data-layout-info]').innerHTML='<strong>'+(i?'1♥':'1NT')+' · South declares</strong><p>'+log(table)+'</p>'+
+        '<p>Last cards elsewhere · West '+CardNotes.card('K♣')+' · North '+CardNotes.card('2♣')+' · East '+CardNotes.card('3♣')+'</p>';
+      host.querySelector('[role=status]').replaceChildren();
+      host.querySelectorAll('[data-try-card]').forEach((b,n)=>{
+        b.setAttribute('aria-pressed','false');
+        b.dataset.tryCard=n===0?'4♥':i===2?'5♣':'2♦';
+        b.innerHTML=CardNotes.card(b.dataset.tryCard);
+      });
+    }
+    host.classList.add('prob-study','experiment');
+    host.innerHTML='<h3>Try the last two tricks</h3><p>Open cards · Your side has five tricks and needs both remaining tricks to make the contract. Play last as South, then watch the forced final trick.</p>'+
+      '<div class="prob-switch" role="group" aria-label="Change the ending">'+cases.map((label,i)=>'<button data-layout="'+i+'">'+label+'</button>').join('')+'</div>'+
+      '<div data-layout-info></div><div class="actions">'+['4♥','2♦'].map(c=>'<button class="btn" data-try-card="'+c+'">'+CardNotes.card(c)+'</button>').join('')+'</div><div role="status"></div>';
+    host.querySelectorAll('[data-layout]').forEach(b=>b.onclick=()=>select(Number(b.dataset.layout)));
+    const buttons=host.querySelectorAll('[data-try-card]');
+    buttons.forEach(b=>b.onclick=()=>{
+      buttons.forEach(other=>other.setAttribute('aria-pressed',String(other===b)));
+      const card=b.dataset.tryCard, tricks=trumpEnding(index,card);
+      const won=tricks.filter(t=>allies(t.winner)).length;
+      const why=!index?'West wins with the spade ace and then the club king. Neither of your cards can beat a club lead in no-trump.':
+        index===2?(card==='4♥'?'You ruffed a trick North already had. West’s king beats your last club.':
+          'North wins with the ace. You can ruff North’s club lead with your saved heart.'):
+        card==='4♥'?'You ruff the ace. Nobody has a diamond to beat your final lead.':'West wins with the ace. You can ruff the club return, but that wins only one trick.';
+      host.querySelector('[role=status]').innerHTML='<ol>'+tricks.map(t=>'<li>'+log(t.plays)+' · <strong>'+t.winner+' wins</strong></li>').join('')+'</ol><p>'+won+' of 2 · '+why+'</p>';
+    });
+    select(index);
+  }
+  return {entry,distribution,compareTrumps,trumpEnding};
 })();
