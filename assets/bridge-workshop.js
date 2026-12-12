@@ -234,5 +234,5 @@ const BridgeWorkshop=(()=>{
     if(id==='game' && i<2)return slip(BridgeBoard.scoreSheet(i?'3NT':'2NT',9,false),1);
     return '';
   }
-  return {titles,resume,mount,review,illustration};
+  return {titles,resume,mount,review,illustration,auctionGrid};
 })();

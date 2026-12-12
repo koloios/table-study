@@ -464,7 +464,11 @@ test('A solo learner can finish both Bridge tracks, review the capstones and kee
             const path={
               score:[2,'next',0,'next',1,'next',1,'finish'],
               game:[2,'finish'],
-              auction:[3,0,0,0,1,'next',0,'next',2,'next',1,'next',1,'next',0,1,'finish']
+              auction:[3,0,0,0,1,'next',0,'next',2,'next',1,'next',1,'next',0,1,'finish'],
+              open:['count','next',1,'next',1,'next',1,'next',2,'next',0,'finish'],
+              respond:[2,'next',1,'next',2,'next',0,'next',1,'finish'],
+              fit:[1,'next',1,'next',0,'next',1,'next',1,'next',1,'next',1,'next',
+                2,'next',0,'next',1,'next',0,'next',1,'next',1,'next',2,'next',1,'finish']
             }[id];
             await press(document.querySelector('[data-work="'+path[r.practice?.length || 0]+'"]'));
             continue;
@@ -763,4 +767,120 @@ test('South can change the final strain, resume after a raise and pass out the n
   assert.equal(await page.locator('details[open] .auction-grid').count(),2);
   await page.getByRole('link',{name:/Continue · Describe your opening hand/}).click();
   await page.getByRole('heading',{name:'Describe your opening hand'}).waitFor();
+});
+
+test('An interrupted high-card count keeps selected cards, keyboard focus and the original attempt',async t=>{
+  const {page,context}=await open(t,'/#bridge/open');
+  page.setDefaultTimeout(12000);
+  await page.setViewportSize({width:360,height:780});
+  await passShortChecks(page,[1,2]);
+  const old=await context.newPage();
+  await old.goto('/#bridge/open');
+  await button(old,'Check my count').waitFor();
+  await button(page,'king of spades').press('Enter');
+  await page.locator('[data-mark="K♠"][aria-pressed=true]').waitFor();
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.mark),'K♠');
+  await button(old,'ace of diamonds').click();
+  await old.locator('[data-mark="K♠"][aria-pressed=true]').waitFor();
+  assert.equal(await old.locator('[data-mark][aria-pressed=true]').count(),1);
+  await button(page,'ace of diamonds').press('Enter');
+  await page.getByText(/Selected · 2 cards · 7 points/).waitFor();
+  await page.reload();
+  await button(page,'Hint').click();
+  await page.getByText(/Hint · Look for aces/).waitFor();
+  assert.equal(await page.locator('[data-mark][aria-pressed=true]').count(),2);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  for(const c of ['K♣','Q♣','J♣','8♣']){
+    await page.locator('[data-mark="'+c+'"]').click();
+    await page.locator('[data-mark="'+c+'"][aria-pressed=true]').waitFor();
+  }
+  await button(page,'Check my count').click();
+  await page.getByText(/Worth zero/).waitFor();
+  await button(page,'Continue').click();
+  await button(page,'1♣').click();
+  await button(page,'Continue').click();
+  await button(page,'At least three clubs').click();
+  await button(page,'Next hand').click();
+  await button(page,'5–3–3–2').click();
+  await button(page,'Continue').click();
+  await button(page,'1NT').click();
+  await button(page,'Next hand').click();
+  await button(page,'Pass').click();
+  await button(page,'Continue to the checks').click();
+  await passShortChecks(page,[0,1,2,1]);
+  await button(page,'Count a hand and open').waitFor();
+  const key='table-study.bridge-course.v1.open';
+  const original=await page.evaluate(k=>localStorage.getItem(k),key);
+  assert.deepEqual(JSON.parse(original).practice.slice(0,3),['hint','mark:K♠ A♦ K♣ Q♣ J♣ 8♣','count']);
+  await button(page,'Count a hand and open').click();
+  await button(page,'Check my count').click();
+  await button(page,'Return to lesson review').click();
+  assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),original);
+});
+
+test('No-trump ranges stay hidden until commitment and invitations stop at the minimum',async t=>{
+  const {page}=await open(t,'/#bridge/respond');
+  page.setDefaultTimeout(12000);
+  await passShortChecks(page,[0,2]);
+  await button(page,'24–26').waitFor();
+  assert.equal(await page.locator('.bid-range').count(),0);
+  await button(page,'24–26').click();
+  await page.getByText('Combined · 24–26 HCP',{exact:true}).waitFor();
+  await button(page,'Continue').click();
+  await button(page,'2NT').press('Enter');
+  await page.getByText(/2NT by North · 8 tricks/).waitFor();
+  await page.getByText('Compare North’s replies to 2NT',{exact:true}).click();
+  await page.getByText('15 + 9 = 24',{exact:true}).waitFor();
+  await page.getByText('17 + 9 = 26',{exact:true}).waitFor();
+  await page.locator('.bid-compare').getByText(/3NT needs 9 tricks/).waitFor();
+  await button(page,'Next hand').click();
+  await button(page,'3NT').click();
+  await page.getByText('Combined · 26–28 HCP',{exact:true}).waitFor();
+  await button(page,'Next hand').click();
+  await button(page,'Pass').click();
+  await page.getByText(/2NT by South · 8 tricks/).waitFor();
+  await button(page,'Next hand').click();
+  await button(page,'3NT').waitFor();
+  await page.reload();
+  assert.equal(await page.locator('.bid-hand .note-card').count(),13);
+  await button(page,'3NT').click();
+  await page.getByText('Combined · 25–26 HCP',{exact:true}).waitFor();
+  await page.getByText(/3NT by South · 9 tricks/).waitFor();
+  await button(page,'Continue to the checks').click();
+  await passShortChecks(page,[1,0]);
+  await page.getByText('Review your partnership practice',{exact:true}).click();
+  await page.getByText('See North’s actual hand',{exact:true}).first().click();
+  await page.locator('details[open] details[open]').getByText(/15 HCP/).waitFor();
+});
+
+test('A simple raise describes support while the declarer depends on who named the suit',async t=>{
+  const {page}=await open(t,'/#bridge/fit');
+  page.setDefaultTimeout(12000);
+  await passShortChecks(page,[1,2,0]);
+  await button(page,'1♥').click();
+  await button(page,'Continue').click();
+  await button(page,'At least three hearts and 6–9 points').waitFor();
+  await page.reload();
+  await button(page,'At least three hearts and 6–9 points').click();
+  await button(page,'Continue').click();
+  await button(page,'Pass').click();
+  await page.getByText('Combined · 19–22 HCP',{exact:true}).waitFor();
+  await button(page,'Continue').click();
+  await button(page,'South').click();
+  await page.getByText(/2♥ by South/).waitFor();
+  await button(page,'Next hand').click();
+  await button(page,'1♥').click();
+  await button(page,'Continue').click();
+  await button(page,'4♥').click();
+  await page.getByText('Combined · 25–28 HCP',{exact:true}).waitFor();
+  await button(page,'Continue').click();
+  await button(page,'South').click();
+  await button(page,'Next hand').click();
+  await button(page,'2♠').click();
+  await button(page,'Continue').click();
+  await button(page,'North').waitFor();
+  assert.equal(await page.locator('.bid-hand .note-card').count(),13);
+  assert.doesNotMatch(await page.locator('.felt').innerText(),/by North|is dummy/);
+  await button(page,'North').click();
+  await page.getByText(/2♠ by North/).waitFor();
 });

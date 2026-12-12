@@ -854,3 +854,41 @@ button.seat.me { color: var(--ink); }
 .auction-grid th { font-size:clamp(13px,2vw,16px); }
 .auction-grid td { font-size:18px; }
 .auction-grid .to-call { color:var(--lime); font-weight:650; font-size:15px; }
+
+/* Partnership practice. Keep suit names and counts readable without color. */
+.bid-hand { margin:14px 0; font-variant-numeric:tabular-nums; }
+.bid-hand > div {
+  display:grid;
+  grid-template-columns:5.5em minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px;
+  padding:9px 0;
+  border-bottom:1px solid #ffffff35;
+}
+.bid-hand > div > span:first-child { font-size:15px; color:#e1edda; }
+.bid-hand > div > b { white-space:nowrap; font-size:14px; }
+.bid-compare { margin-bottom:20px; }
+.bid-ranks { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+.bid-ranks button {
+  background:#fffef8;
+  border:2px solid transparent;
+  border-radius:6px;
+  font:18px Georgia,serif;
+  min-height:46px;
+  min-width:42px;
+  padding:3px;
+  cursor:pointer;
+}
+.bid-ranks button .note-card { background:transparent; border:none; padding:0; }
+.bid-ranks button[aria-pressed=true] { background:var(--lime); box-shadow:0 -3px 0 #9ac051 inset; }
+.bid-ranks button:focus-visible { outline-color:white; outline-offset:2px; }
+.bid-total { display:flex; gap:8px; flex-wrap:wrap; }
+.bid-key { font-size:15px; color:var(--sub); }
+.bid-range { margin:14px 0 22px; font-variant-numeric:tabular-nums; }
+.bid-range p { margin:6px 0; }
+.bid-range > div { display:flex; gap:6px; flex-wrap:wrap; }
+.bid-range span { background:var(--paper); padding:6px 9px; border-radius:6px; }
+@media (max-width:480px) {
+  .bid-hand > div { grid-template-columns:4.4rem minmax(0,1fr) auto; gap:5px; }
+  .bid-hand > div > span:first-child { font-size:14px; }
+}

@@ -170,7 +170,7 @@ const BridgeCourse = (() => {
     const scoring=lesson.steps.some(s=>s.skill==='score');
     return '<details class="bridge-reference"><summary>Table reference</summary><p>Clockwise order is North → East → South → West. Follow the suit led if you can. The highest trump wins, or the highest card of the suit led if nobody trumps. The winning seat leads next.</p>'+
       '<p>Declarer’s side needs six tricks plus the bid level. The player on declarer’s left makes the opening lead. Dummy becomes visible after that lead.</p>'+
-      (lesson.id==='auction'?'<h3>Reading the auction</h3><p>Four opening passes give both sides zero. Once someone bids, three consecutive passes end the auction. Find the last bid, then the first member of that partnership to name its strain. That player declares.</p>':bidding?'<h3>Partnership card</h3><p>Aces count 4 high-card points, kings 3, queens 2 and jacks 1. A natural 1NT opening shows a balanced 15–17. A one-major opening shows five or more cards, a one-minor opening at least three.</p><p>With a balanced hand and no four-card or longer major opposite 1NT, pass with 0–7, invite with 8–9, and bid 3NT with 10–15 on the course hands. A simple major raise here shows three or more trumps and 6–9 points. A natural one-over-one response shows four or more cards and 6+ points and asks opener to speak again.</p>':'')+
+      (lesson.id==='auction'?'<h3>Reading the auction</h3><p>Four opening passes give both sides zero. Once someone bids, three consecutive passes end the auction. Find the last bid, then the first member of that partnership to name its strain. That player declares.</p>':bidding?'<h3>Partnership card</h3><p>Aces count 4 high-card points, kings 3, queens 2 and jacks 1. On these hands, 12 or more points give you opening strength. A natural 1NT opening shows a balanced 15–17. A one-major opening shows five or more cards, a one-minor opening at least three.</p><p>With a balanced hand and no four-card or longer major opposite 1NT, pass with 0–7, invite with 8–9, and bid 3NT with 10–15 on the course hands. A simple major raise here shows three or more trumps and 6–9 points. A new suit at the one level shows at least four cards and 6+ points. Opener bids again.</p><p>With minimum opening values, raise partner’s new major with four-card support. With a balanced 12–14, no fit and no other major to show at the one level, rebid 1NT.</p>':'')+
       (scoring?'<h3>Undoubled duplicate scores</h3><p>Each contracted minor-suit trick above six earns 20. In a major it earns 30. No-trump earns 40 for the first and 30 for each additional one. A made partscore adds 50. At 100 contracted trick points, game adds 300 non-vulnerable or 500 vulnerable. Overtricks add 20 in a minor, 30 in a major or no-trump. Down tricks cost 50 each non-vulnerable or 100 vulnerable. Reverse the sign to score the defenders.</p>':'')+'</details>';
   }
   function written(lesson,words) {
@@ -224,7 +224,7 @@ const BridgeCourse = (() => {
   function mount(root,lesson,practiceNumber=0) {
     const advanced=isIntermediate(lesson),track=advanced?intermediate:foundation;
     const index=track.indexOf(lesson),next=track[index+1];
-    const workshop=Object.hasOwn(BridgeWorkshop.titles,lesson.id);
+    const workshop=[BridgeWorkshop,BridgeBidding].find(w=>Object.hasOwn(w.titles,lesson.id));
     const firstCheck=workshop?lesson.steps.findIndex(s=>s.phase==='Check'):-1;
     // A replay lives in this view only. The saved first decisions stay intact.
     let replay=null;
@@ -232,17 +232,17 @@ const BridgeCourse = (() => {
     document.title=lesson.title+' · Table Study';
     const intro='<section class="intro"><a href="'+mapHref(advanced)+'">'+mapName(advanced)+'</a><h1>'+escape(lesson.title)+'</h1><p>'+escape(lesson.intro)+'</p></section>';
     const key=prefix+lesson.id;
-    function show(focus=false) {
+    function show(focus=false,focusCard) {
       if(root.isConnected===false)return;
       const record=load(lesson);
       const version=record.version;
       const active=()=>root.isConnected!==false;
-      function update(fn) {
+      function update(fn,card) {
         return CourseProgress.withLock(key,()=>{
           if(!active())return;
           const latest=load(lesson);
           if(latest.version===version) {fn(latest);save(lesson.id,latest);}
-          show(true);
+          show(true,card);
         });
       }
       const at=record.at,step=lesson.steps[at];
@@ -251,17 +251,18 @@ const BridgeCourse = (() => {
       const practice=workshop && at===firstCheck && record.practice!==undefined && !record.practiceDone;
       if(practice || replay){
         let actions=replay || record.practice || [];
-        let state=BridgeWorkshop.resume(lesson.id,actions);
-        if(!state){actions=[];state=BridgeWorkshop.resume(lesson.id,actions);}
+        let state=workshop.resume(lesson.id,actions);
+        if(!state){actions=[];state=workshop.resume(lesson.id,actions);}
         root.innerHTML=intro+'<div data-workshop></div>'+references(lesson);
         const host=root.querySelector('[data-workshop]');
-        BridgeWorkshop.mount(host,state,action=>{
-          if(replay){replay=[...actions,action];show(true);}
-          else update(r=>{r.practice=[...actions,action];});
+        workshop.mount(host,state,(action,card)=>{
+          const log=workshop.append?workshop.append(actions,action):[...actions,action];
+          if(replay){replay=log;show(true,card);}
+          else update(r=>{r.practice=log;},card);
         },()=>{
           if(replay){replay=null;show(true);}
           else update(r=>{r.practiceDone=true;});
-        },Boolean(replay));
+        },Boolean(replay),focusCard);
         if(replay){
           const leave=document.createElement('button');
           leave.className='plain';leave.textContent='Return to lesson review';
@@ -274,8 +275,9 @@ const BridgeCourse = (() => {
         const openingCard=lesson.id==='seat' && at===0 && step.trick?.length?step.hand?.[0]:null;
         const firstCard=accepted?null:openingCard;
         const table=openingCard && accepted?{...step,trick:[...step.trick,['South',openingCard]]}:step;
-        const diagram=trickDiagram(table,firstCard)+(workshop?BridgeWorkshop.illustration(lesson.id,at,accepted):'');
-        const hand=step.auction?leadTable(step,accepted,picks):!openingCard && step.hand?.length?'<p><small>South’s cards</small></p><div class="cards">'+step.hand.map(c=>CardNotes.card(c)).join(' ')+'</div>':'';
+        const diagram=trickDiagram(table,firstCard)+(workshop?.illustration?.(lesson.id,at,accepted)||'');
+        const hand=lesson.id==='open'?BridgeBidding.openingHand(step.hand,accepted):
+          step.auction?leadTable(step,accepted,picks):!openingCard && step.hand?.length?'<p><small>South’s cards</small></p><div class="cards">'+step.hand.map(c=>CardNotes.card(c)).join(' ')+'</div>':'';
         root.innerHTML=intro+'<div class="grid intermediate-grid"><section class="felt bridge-situation"><span class="over">'+step.phase+' · '+mapName(advanced)+'</span><h2>At the table</h2>'+
           '<p>'+written(lesson,step.scene)+'</p>'+diagram+hand+(step.seat && !accepted?'<p>To play · '+escape(step.seat)+'</p>':'')+
           '</section><section class="panel"><h2 tabindex="-1" data-focus>'+written(lesson,step.prompt)+'</h2>'+
@@ -343,7 +345,7 @@ const BridgeCourse = (() => {
           else if(plans.some(d=>!d.correct))evidence.plan='Review the second board';
           else evidence.plan=plans.some(d=>d.hint)?'With help':'Independent';
         }
-        const original=workshop && record.practiceDone && BridgeWorkshop.resume(lesson.id,record.practice);
+        const original=workshop && record.practiceDone && workshop.resume(lesson.id,record.practice);
         const practiceLabel={'draw-trumps':'Play another 4♥ deal','defend':'Defend 2NT · You lead'}[lesson.id];
         const practiceReview=practiceLabel?record.boards.map((b,i)=>{
           if(!b.result)return '';
@@ -362,12 +364,12 @@ const BridgeCourse = (() => {
             escape(b.result.contract)+' · '+(b.result.made?'made':'defeated');
           return '<details class="bridge-reference" data-board-review="'+i+'"><summary>Review board '+(i+1)+' · '+outcome+'</summary><div></div></details>';
         }).join('');
-        root.innerHTML=intro+'<section class="paper"><h2 tabindex="-1" data-focus>Lesson complete</h2>'+(practiceLabel?'<h3>Short checks</h3>':'')+resultList(evidence)+
+        root.innerHTML=intro+'<section class="paper"><h2 tabindex="-1" data-focus>Lesson complete</h2>'+(practiceLabel || workshop===BridgeBidding?'<h3>Short checks</h3>':'')+resultList(evidence)+
           (practiceReview?'<h3>At the table</h3>'+practiceReview:'')+
           '<div class="actions">'+(next?link(next.id,'Continue · '+next.title,true):'<a class="btn main" href="'+mapHref(advanced)+'">See course results</a>')+
           (count===1&&!record.boards[1]?.result?btn(record.boards[1]?.actions?.length?'Resume the other board':practiceLabel || 'Play the other board','alternate'):'')+
-          (workshop?btn(BridgeWorkshop.titles[lesson.id],'workshop'):'')+
-          '</div>'+review(lesson,record)+(original?BridgeWorkshop.review(original):'')+boardReviews+'</section>'+(lesson.id==='trump'?'<section data-experiment></section>':'');
+          (workshop?btn(workshop.titles[lesson.id],'workshop'):'')+
+          '</div>'+review(lesson,record)+(original?workshop.review(original):'')+boardReviews+'</section>'+(lesson.id==='trump'?'<section data-experiment></section>':'');
         if(lesson.id==='trump')BridgeLabs.compareTrumps(root.querySelector('[data-experiment]'));
         root.querySelectorAll('[data-board-review]').forEach(details=>details.ontoggle=()=>{
           const box=details.querySelector('div');
