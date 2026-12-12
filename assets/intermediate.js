@@ -37,7 +37,7 @@ const Intermediate = (() => {
       if (hand.some(card => known.has(card))) return {hand, weight:0};
       // In the supplied histories, equally weighted prior shoves are split 3:1
       // between the two survivors for one signal, or 1:3 for the other.
-      const count = ((index === 0) === flopBet) ? 3 : 1;
+      const count = flopBet===null ? 2 : ((index === 0) === flopBet) ? 3 : 1;
       return {hand, count, ...countRivers(deal.hero, deal.board, hand)};
     });
     const total = rows.reduce((n, row) => n + (row.count || 0), 0);
@@ -91,13 +91,14 @@ const Intermediate = (() => {
 
   function mountHoldingComparison(host, deal) {
     host.innerHTML='<h3>Is this call worth '+deal.bet+' chips?</h3>'+
-      '<div class="prob-switch" role="group" aria-label="Mira’s flop action"><small>On the flop, Mira</small>'+
-      '<button type="button" data-history="bet">Bet</button><button type="button" data-history="check">Checked</button></div>'+
+      '<div class="prob-switch" role="group" aria-label="Mira’s flop history">'+
+      '<button type="button" data-history="bet">Bet</button><button type="button" data-history="check">Checked</button>'+
+      '<button type="button" data-history="unknown">History unknown</button></div>'+
       '<div data-mix></div><div class="prob-result" data-result role="status"></div>'+
       '<details><summary>Show the calculation</summary><p data-math></p><p>'+CardNotes.text(deal.insight)+'</p></details>';
     const buttons=Array.from(host.querySelectorAll('[data-history]'));
     function show(history) {
-      const result=analyzeRange(deal,history==='bet');
+      const result=analyzeRange(deal,history==='unknown'?null:history==='bet');
       const rows=result.rows.filter(row=>row.weight);
       const count=rows.reduce((total,row)=>total+row.count,0);
       for(const button of buttons) button.setAttribute('aria-pressed',String(button.dataset.history===history));
@@ -107,11 +108,12 @@ const Intermediate = (() => {
           '<span class="weight-marks" aria-hidden="true">'+marks+'</span></div><b>'+row.wins.length+' / '+row.total+' win</b></div>';
       }).join('');
       host.querySelector('[data-result]').innerHTML='<strong>'+pct(result.equity)+'</strong> to win · '+
-        (result.ev>0?'Call':'Fold')+' at a '+pct(result.breakEven)+' price';
+        (result.ev>0?'Call':'Fold')+' at a '+pct(result.breakEven)+' price'+
+        '<p>Calling averages '+chips(result.ev)+' chips. Folding adds 0.</p>';
       const terms=rows.map(row=>row.count+' × '+row.wins.length);
       host.querySelector('[data-math]').textContent='('+terms.join(' + ')+') ÷ ('+count+' × '+rows[0].total+') ≈ '+pct(result.equity)+
         '. Calling costs '+deal.bet+' for a final pot of '+result.finalPot+', so you need '+deal.bet+' ÷ '+result.finalPot+' ≈ '+pct(result.breakEven)+
-        '. A call averages '+chips(result.ev)+' chips. Folding adds 0.';
+        '. Multiply the unrounded chance by '+result.finalPot+' and subtract '+deal.bet+' to find the average gain.';
     }
     for(const button of buttons) button.onclick=()=>show(button.dataset.history);
     show('bet');
@@ -163,7 +165,7 @@ const Intermediate = (() => {
       },
       review:'<p>'+CardNotes.hand(deal.candidates[2])+' overlaps a visible card. With the two remaining holdings, your call needs '+pct(bet.breakEven)+
         ' to break even. After a flop bet you have '+pct(bet.equity)+'. After a check you have '+pct(check.equity)+'.</p>',
-      guide:guided?'Before switching the flop action, predict which holding becomes more likely after a check. Will you still want to call the same turn bet?':''
+      guide:guided?'After a bet, count three copies of the first holding and one of the second. Add their winning rivers and divide by 4 × 44. After a check, reverse the weights. Does that change your play?':''
     };
   }
 
@@ -312,7 +314,7 @@ const Intermediate = (() => {
       root.innerHTML=intro+'<div class="grid intermediate-grid"><section class="felt"><span class="over">'+(guided?'Guided hand':'Independent hand')+
         ' · '+(page==='ranges'?'Turn':'Flop')+'</span><h2>At the table</h2><small>Community cards</small>'+cards(deal.board)+
         '<small>Your hand</small>'+cards(deal.hero)+task.scene+
-        (page==='ranges'&&!findingBlocker&&(guided||accepted)?'<section class="prob-study" data-holdings aria-label="Compare holdings"></section>':'')+
+        (page==='ranges'&&accepted?'<section class="prob-study" data-holdings aria-label="Compare holdings"></section>':'')+
         '</section><section class="panel decision-panel"><h2>'+task.prompt+'</h2>'+
         (accepted?feedback:'<form class="intermediate-fields">'+(task.guide?'<p>'+task.guide+'</p>':'')+task.body+
         '<details data-hint><summary>Hint</summary><p>'+task.hint+'</p></details><div class="feedback" role="status" data-error></div><div class="actions"><button class="btn main" type="submit">'+

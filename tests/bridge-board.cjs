@@ -177,3 +177,51 @@ assert(info.includes('Defend a full deal'));
 assert(info.includes('Suit led'));
 assert.equal(B.resume('full-nt',0,['Finish']),null);
 console.log('Full Bridge deals, auctions, unassisted recovery, legal play, trick totals, scoring and dummy visibility passed.');
+
+// Lesson 8 must grade the public position even after a different line of play.
+const nt=(actions,v=0)=>B.resume('full-nt',v,actions);
+const openingPlan=B.panel(nt(['West'])).answer;
+const start=['West',openingPlan,'3♠','A♠','collect','5♦','K♦','collect'];
+const pause=nt(start);
+assert.equal(pause.phase,'midway');
+assert.equal(pause.turn,'East');
+assert.equal(pause.nsTricks,1);
+assert.deepEqual(pause.tricks.map(t=>t.winner),['South','East']);
+assert.deepEqual(B.panel(pause).valid.slice().sort(),['8♠','5♠','7♥','3♥','6♦'].sort());
+const concealed=structuredClone(pause);
+[concealed.hands.East,concealed.hands.West]=[concealed.hands.West,concealed.hands.East];
+assert.deepEqual(B.panel(concealed),B.panel(pause));
+for(const lead of B.panel(pause).options){
+  const state=nt([...start,lead]);
+  assert.equal(state.decisions.at(-1).correct,B.panel(pause).valid.includes(lead));
+  assert.equal(state.turn,'South');
+  assert.deepEqual(state.trick,[{seat:'East',card:'A♣'}]);
+}
+assert.equal(nt([...start,'hint','6♦']).decisions.at(-1).hint,true);
+assert.equal(nt([...start,'hint','hint']),null);
+const lostEarly=nt(['West',openingPlan,'3♠','5♠','collect']);
+assert.equal(lostEarly.phase,'midway');
+assert.equal(B.panel(lostEarly).answer,'Remove the ace of diamonds first');
+const spent=nt(['West',openingPlan,'K♠','A♠','collect','5♦','K♦','collect']);
+assert(!B.panel(spent).valid.some(c=>c.endsWith('♠')));
+assert(B.panel(spent).valid.includes('6♦'));
+const old='Establish the suit by forcing out the ace';
+const legacy=['West',old,...start.slice(2),'7',...'2♣ 4♣ collect A♥ 4♥ collect 6♦ Q♦ collect J♦ J♣ collect T♦ 8♣ collect 9♦ 6♣ collect K♠ 5♠ collect K♥ 3♥ collect 4♠ 8♠ collect 7♥ 8♥ collect 7♣ K♣ collect'.split(' '),'Made with overtricks'];
+assert.equal(B.panel(nt(legacy.slice(0,8))).answer,'7');
+assert.equal(nt(legacy).nsTricks,9);
+assert.equal(nt(legacy).phase,'done');
+assert(vm.runInContext('BridgeBoard.reviewBoard',ctx)('full-nt',0,legacy).includes(old));
+const newLine=[...start,'6♦',...legacy.slice(9)];
+assert.equal(nt(newLine).phase,'done');
+assert.match(B.result(nt(newLine)).entry,/6♦.*Q♦/);
+const second=B.panel(nt(['West'],1));
+assert(!second.text.includes('club'));
+for(const lead of ['3♣','4♣','5♣','7♣']){
+  for(const honor of ['A♣','K♣','Q♣','J♣','T♣']){
+    const s=nt(['West',second.answer,'2♥','K♥','collect',lead,honor,'collect'],1);
+    assert.equal(s.turn,'North');
+    assert.equal(s.nsTricks,2);
+  }
+}
+const exhausted=nt(['West',second.answer,...'2♥ K♥ collect 3♣ A♣ collect K♣ 4♣ collect Q♣ 5♣ collect J♣ 7♣ collect T♣ 3♥ collect'.split(' ')],1);
+assert.equal(B.panel(exhausted).answer,'3');

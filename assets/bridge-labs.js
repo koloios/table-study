@@ -81,18 +81,40 @@ const BridgeLabs=(()=>{
       act(a);
     });
   }
+  function splitReview(count){
+    const rows=[3,2,1,0].map(west=>{
+      const ways=west===3 || west===0?286:1014;
+      const percent=ways/26;
+      return '<li><span>'+west+'–'+(3-west)+(west===count?' · Yours':'')+'</span>'+
+        '<span class="fraction-bar" aria-hidden="true"><span style="width:'+percent+'%"></span></span>'+
+        '<strong>'+percent+'%</strong></li>';
+    }).join('');
+    return '<p>You placed '+count+' in West and '+(3-count)+' in East. At the start of a random deal each defender has 13 spaces.</p>'+
+      '<small>Hearts in West – East</small><ul class="split-counts">'+rows+'</ul>'+
+      '<p>Either defender can have the longer holding. Add the two middle rows for a 2–1 split (78%) or the two outer rows for 3–0 (22%).</p>'+
+      '<details><summary>Where does 78% come from?</summary>'+
+      '<p>Pick three of 26 spaces. Order does not matter, so divide 26 × 25 × 24 by 3 × 2 × 1 to get 2,600 sets.</p>'+
+      '<p>Two in West gives 13 × 12 ÷ 2 = 78 pairs. Each can go with any of 13 East spaces. That gives 1,014 sets, or 39%. Reverse the seats for another 39%.</p>'+
+      '<p>All three in one hand gives 13 × 12 × 11 ÷ 6 = 286 sets per side, or 11% each.</p></details>'+
+      '<button class="btn main" data-lab="finish">Finish the exercise</button>';
+  }
   function distribution(root,actions,act,finish){
-    const holding=['Q♥','7♥','2♥'];
+    const holding=['J♥','7♥','2♥'];
     const assignments=actions.slice(0,3),reveal=actions.length>=4;
     const count=assignments.filter(s=>s==='West').length;
     const question=assignments.length<3?'Place '+CardNotes.card(holding[assignments.length]):'Classify your split';
     const seatsView=['West','East'].map(seat=>'<h3>'+seat+'</h3><p>'+ (holding.filter((_,i)=>assignments[i]===seat).map(c=>CardNotes.card(c)).join(' ')||'No cards placed')+'</p>').join('');
     root.innerHTML='<div class="grid"><section class="felt"><span class="over">Missing trumps</span><h2>Three hearts, two defenders</h2><p>North and South have ten hearts. Place the three missing cards to build one possible holding.</p>'+seatsView+'</section>'+
       '<section class="panel"><h2 tabindex="-1" data-focus>'+(reveal?'How often does that split occur?':question)+'</h2>'+
-      (reveal?'<p>You placed '+count+' in West and '+(3-count)+' in East. Your example is a '+(count===0||count===3?'3–0':'2–1')+' split.</p><p>At the start of a random deal, the defenders have 26 available spaces, 13 each. Of the 2,600 ways to choose three spaces, 2 × 78 × 13 = 2,028 put two cards on one side and one on the other. That makes 78% for 2–1 and 22% for 3–0.</p><p>Each direction of the 2–1 split accounts for 39%. Once someone shows out, use that evidence to count the remaining trumps.</p><button class="btn main" data-lab="finish">Finish the exercise</button>':
+      (reveal?splitReview(count):
        (assignments.length<3?'<p>Choose a defender to hold this card.</p>':'<p>How are the hearts divided, in either order?</p>')+
        '<div class="actions">'+(assignments.length<3?['West','East']:['2–1','3–0']).map(v=>'<button class="btn" data-lab="'+v+'">'+v+'</button>').join('')+'</div>')+
        '<p class="feedback" role="status"></p></section></div>';
+    if(reveal){
+      const host=document.createElement('section');
+      root.querySelector('.felt').append(host);
+      Probability.mount(host,'trumps',count===0?1:count===3?2:0);
+    }
     root.querySelectorAll('[data-lab]').forEach(b=>b.onclick=()=>{
       const a=b.dataset.lab;
       if(a==='finish')finish();

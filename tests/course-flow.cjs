@@ -20,7 +20,7 @@ const context = vm.createContext({
   localStorage: {getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key,value)}
 });
 context.window.localStorage=context.localStorage;
-for (const name of ['poker', 'card-notes', 'flop-lesson', 'lessons', 'practice', 'progress', 'intermediate', 'strategy', 'big-blind', 'capstone', 'assessment', 'value-betting', 'mixed-river', 'river-read', 'bridge-foundations', 'bridge-strategy', 'bridge-board', 'bridge-labs', 'bridge-course', 'course']) {
+for (const name of ['poker', 'card-notes', 'flop-lesson', 'lessons', 'probability', 'practice', 'progress', 'intermediate', 'strategy', 'big-blind', 'capstone', 'assessment', 'value-betting', 'mixed-river', 'river-read', 'bridge-foundations', 'bridge-strategy', 'bridge-board', 'bridge-labs', 'bridge-course', 'course']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../assets', name + '.js'), 'utf8'), context);
 }
 function click(action, value = '') {
@@ -117,7 +117,7 @@ vm.runInContext(boot,oldEntry);
 const recovered=new URL(cachedLocation.href);
 assert.equal(recovered.hash,'#rivers/play');
 assert.equal(recovered.searchParams.get('mode'),'practice');
-assert.equal(recovered.searchParams.get('edition'),'bridge-course');
+assert.equal(recovered.searchParams.get('edition'),'table-plans');
 vm.runInContext(boot,oldEntry);
 assert.match(cachedApp.textContent,/Refresh/);
 // The reverse mix can also occur: a cached launcher opens a newer module.

@@ -2,10 +2,10 @@
 (() => {
   const app=document.querySelector('#app');
   // A cached entry page can still request the pre-release script URLs.
-  if(typeof CardNotes==='undefined' || typeof CardNotes.name!=='function' || typeof Course==='undefined' || typeof Course.riverHand!=='function' || typeof Strategy==='undefined' || typeof Capstone==='undefined' || typeof BigBlindHand==='undefined' || typeof Assessment==='undefined' || typeof ValueBetting==='undefined' || typeof MixedRiver==='undefined' || typeof RiverRead==='undefined' || typeof BridgeCourse==='undefined' || typeof BridgeBoard==='undefined' || typeof BridgeLabs==='undefined' || !Course.units.some(u=>u.id==='flop-odds')){
+  if(typeof Probability==='undefined' || typeof CardNotes==='undefined' || typeof CardNotes.name!=='function' || typeof Course==='undefined' || typeof Course.riverHand!=='function' || typeof Strategy==='undefined' || typeof Capstone==='undefined' || typeof BigBlindHand==='undefined' || typeof Assessment==='undefined' || typeof ValueBetting==='undefined' || typeof MixedRiver==='undefined' || typeof RiverRead==='undefined' || typeof BridgeCourse==='undefined' || typeof BridgeBoard==='undefined' || typeof BridgeLabs==='undefined' || !Course.units.some(u=>u.id==='flop-odds')){
     const url=new URL(location.href);
-    if(url.searchParams.get('edition')!=='bridge-course'){
-      url.searchParams.set('edition','bridge-course');
+    if(url.searchParams.get('edition')!=='table-plans'){
+      url.searchParams.set('edition','table-plans');
       location.replace(url.href);
     } else app.textContent='The lesson files could not load. Refresh this page to try again.';
     return;
@@ -303,6 +303,7 @@
     document.title=unit.title+' · Table Study';
     if(entry.at>=steps.length){app.innerHTML=completion()+retryList();return;}
     const s=activeStep();
+    const experiment=correct && s.showDrawPathsAfterAnswer?'draw':s.visual.experiment;
     const label=retrySkill?'Targeted practice':s.checkpoint?'Independent checkpoint':s.choices||s.pick?'Your decision':'Guided practice';
     let actions='';
     if(correct && retrySkill) actions=retryFailed?btn('Try a fresh hand','fresh','','main'):'<a class="btn main" href="#holdem">Return to course map</a>';
@@ -317,7 +318,8 @@
     else actions=btn(s.button,'next','',s.lab&&!sample.length?'off':'main');
     const extras=(unit.id==='preflop' && entry.at>0?'<details><summary>Recall the table reads and plan</summary><p>'+CardNotes.text(steps[0].body)+'</p></details>':'')+(s.visual.ranking?ranking:'')+(unit.id==='seats'&&entry.at===0?'<details><summary>Dealing at home?</summary><p>Practise a shuffle, a cut, two rounds of private cards, and the three burns with a real deck.</p><a href="turn-study/index.html#dealer-practice">Open the dealer exercise</a></details>':'')+
       (s.guided?'<p><a class="btn main" href="turn-study/index.html?course=review">Open the coached table</a></p>':'');
-    app.innerHTML='<div class="intro"><span class="over">'+(unit.onward?'Hold’em strategy':'Foundations')+' / '+(unit.onward?'Practice lesson':retrySkill?'Practice':('Lesson '+(units.indexOf(unit)+1)+' of '+units.length))+'</span><h1>'+unit.title+'</h1></div><div class="grid"><section aria-label="Current table">'+visual(s.visual,s.choices===names)+'</section><section class="panel"><span class="over">'+label+'</span><h2>'+s.title+'</h2><p>'+CardNotes.text(s.body)+'</p>'+extras+(unit.id==='sample' && entry.at===2 && entry.lastBatch?'<p class="calc">'+batchText(entry.lastBatch,9/44)+'</p>':'')+'<div class="actions">'+actions+'</div><div class="feedback" role="status">'+CardNotes.text(feedback)+'</div>'+(correct && s.showDrawPathsAfterAnswer?drawPaths(s.visual.deal):'')+'<div class="row controls">'+(retrySkill?'<a href="#holdem">Course map</a>':'<button class="plain" data-action="back" '+(entry.at===0?'disabled':'')+'>Back a step</button>')+'<span>'+(entry.at+1)+' / '+steps.length+'</span></div></section></div>';
+    app.innerHTML='<div class="intro"><span class="over">'+(unit.onward?'Hold’em strategy':'Foundations')+' / '+(unit.onward?'Practice lesson':retrySkill?'Practice':('Lesson '+(units.indexOf(unit)+1)+' of '+units.length))+'</span><h1>'+unit.title+'</h1></div><div class="grid"><section aria-label="Current table">'+visual(s.visual,s.choices===names)+(experiment?'<div data-experiment></div>':'')+'</section><section class="panel"><span class="over">'+label+'</span><h2>'+s.title+'</h2><p>'+CardNotes.text(s.body)+'</p>'+extras+(unit.id==='sample' && entry.at===2 && entry.lastBatch?'<p class="calc">'+batchText(entry.lastBatch,9/44)+'</p>':'')+'<div class="actions">'+actions+'</div><div class="feedback" role="status">'+CardNotes.text(feedback)+'</div>'+(correct && s.showDrawPathsAfterAnswer?drawPaths(s.visual.deal):'')+'<div class="row controls">'+(retrySkill?'<a href="#holdem">Course map</a>':'<button class="plain" data-action="back" '+(entry.at===0?'disabled':'')+'>Back a step</button>')+'<span>'+(entry.at+1)+' / '+steps.length+'</span></div></section></div>';
+    if(experiment)for(const host of app.querySelectorAll('[data-experiment]'))Probability.mount(host,experiment);
   }
   function route() {
     let page=location.hash.slice(1);

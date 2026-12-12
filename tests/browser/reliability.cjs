@@ -97,6 +97,7 @@ test('Submitted ranges, plans, revealed turns and caller predictions survive rel
   await page.getByLabel('Which visible card rules it out?').selectOption('K♥');
   await button(page,'Check the blocker').click();
   await page.getByText('Which hands and histories matter?').waitFor();
+  assert.equal(await page.locator('[data-holdings]').count(),0);
   await page.reload();
   await page.locator('[name=betShare]').fill('18.8');
   await page.locator('[name=checkShare]').fill('15.3');
@@ -106,6 +107,10 @@ test('Submitted ranges, plans, revealed turns and caller predictions survive rel
   await page.getByText('Decision review',{exact:true}).waitFor();
   await page.reload();
   await button(page,'Try an independent hand').waitFor();
+  await button(page,'History unknown').click();
+  assert.match(await page.locator('[data-result]').innerText(),/17%.*Call/s);
+  await button(page,'Checked').click();
+  assert.match(await page.locator('[data-result]').innerText(),/15.3%.*Fold/s);
   await page.goto('/#intermediate/streets');
   for(const [field,value] of Object.entries({size:'10',reason:'value',blank:'value',danger:'caution'})){
     await page.locator('[name='+field+']').selectOption(value);
@@ -209,7 +214,7 @@ test('All Bridge maps and lessons open; the card-placement exercise works with a
   assert.equal(ids.length,28);
   for(const id of ids){
     await page.goto('/#bridge/'+id);
-    await page.locator('[data-study=answer]').first().waitFor();
+    await page.locator(id==='full-nt'?'[data-board-choice]':'[data-study=answer]').first().waitFor();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,id);
   }
   await page.goto('/#bridge/distribution');
@@ -228,25 +233,77 @@ test('All Bridge maps and lessons open; the card-placement exercise works with a
     await page.waitForFunction(count=>document.querySelectorAll('[data-lab-host] .felt .note-card').length===count,i+1);
   }
   await button(page,'2–1').press('Enter');await page.getByRole('heading',{name:'How often does that split occur?'}).waitFor();
+  assert.deepEqual(await page.locator('.split-counts strong').allTextContents(),['11%','39%','39%','11%']);
+  assert.match(await page.locator('.split-counts li').nth(1).innerText(),/2–1 · Yours/);
+  await button(page,'West discards').press('Enter');
+  await button(page,'Two rounds').press('Enter');
+  assert.match(await page.locator('[data-explanation]').innerText(),/East started with all three/);
+  await button(page,'Both follow').click();
+  assert.equal(await page.locator('[data-explanation]').innerText(),'');
+  await button(page,'One round').click();
+  assert.match(await page.locator('[data-explanation]').innerText(),/Correct/);
   await page.reload();await button(page,'Finish the exercise').click();
   await page.getByRole('heading',{name:'Lesson complete'}).waitFor();
   assert.deepEqual(errors,[]);
 });
+test('Predictions reveal the draw horizon, losing flush cards and evidence from a low play',async t=>{
+  const {page}=await open(t,'/#flop-odds');
+  page.setDefaultTimeout(15000);
+  const result=page.locator('[data-explanation]');
+  for(const answer of ['9/47','Only the turn. Another bet could come before the river.','9/46']){
+    await button(page,answer).click();
+    await button(page,'Continue').click();
+  }
+  assert.equal(await page.locator('.experiment').count(),0);
+  await button(page,'1 − (38/47 × 37/46)').click();
+  await button(page,'Both cards').click();
+  await button(page,'756 in 2,162').click();
+  assert.match(await result.innerText(),/35.0%/);
+  await button(page,'After a miss').click();
+  await button(page,'9 in 46').click();
+  assert.match(await result.innerText(),/19.6%/);
+  await page.goto('/#price');
+  await button(page,'Work through a call').click();
+  await button(page,'2 / 16').click();
+  await button(page,'Continue').click();
+  await button(page,'Fold').click();
+  assert.match(await result.innerText(),/15.9%.*2♥.*J♥.*full house/s);
+  await result.locator('summary').click();
+  assert.match(await result.innerText(),/-0.82/);
+  await button(page,'Mira has aces').click();
+  await button(page,'Call 4').click();
+  assert.match(await result.innerText(),/20.5%.*Correct/s);
+  await page.goto('/#bridge/finesse');
+  for(const choice of [1,2,0,1,2]){
+    await page.locator('[data-choice="'+choice+'"]').click();
+    await button(page,'Continue').waitFor();
+    if(await page.locator('.experiment').count())break;
+    await button(page,'Continue').click();
+  }
+  await button(page,'Half the time').click();
+  await button(page,'One third').click();
+  assert.match(await result.innerText(),/33.3%/);
+  await button(page,'Always').click();
+  await button(page,'Half').click();
+  assert.match(await result.innerText(),/50.0%/);
+});
+test('A stale opening lead cannot skip a lesson 8 warmup chosen in another tab',async t=>{
+  const {page,context}=await open(t,'/#bridge/full-nt');
+  const other=await context.newPage();
+  await other.goto('/#bridge/full-nt');
+  await button(page,'Practise with shorter examples first').click();
+  await page.locator('[data-study=answer]').first().waitFor();
+  await button(other,'West').click();
+  await other.locator('[data-study=answer]').first().waitFor();
+  await other.reload();
+  const record=await other.evaluate(()=>BridgeCourse.load(BridgeCourse.byId.get('full-nt')));
+  assert.equal(record.at,0);
+  assert.deepEqual(record.boards,[]);
+});
 test('A complete no-trump board resumes mid-trick and hands off to the independent board',async t=>{
   const {page}=await open(t,'/#bridge/full-nt');
-  // Enter through the lesson questions, then exercise the same controls a learner sees.
-  await page.evaluate(async()=>{
-    const l=BridgeCourse.byId.get('full-nt');
-    const tick=()=>new Promise(r=>setTimeout(r,5));
-    while(BridgeCourse.load(l).at<l.steps.length){
-      const i=BridgeCourse.load(l).at;
-      document.querySelector('[data-choice="'+l.steps[i].correct[0]+'"]').click();
-      while(!document.querySelector('[data-study=next]'))await tick();
-      document.querySelector('[data-study=next]').click();
-      while(BridgeCourse.load(l).at===i)await tick();
-    }
-  });
-  await page.locator('[data-board-choice]').first().waitFor();
+  await page.getByRole('heading',{name:'Who makes the opening lead?'}).waitFor();
+  assert.equal(await page.getByText('North · Dummy').count(),0);
   // Hold the same lock that another tab might be using during a write.
   await page.evaluate(()=>new Promise(ready=>{
     navigator.locks.request('table-study.bridge-course.v1.full-nt',()=>new Promise(release=>{
@@ -258,6 +315,23 @@ test('A complete no-trump board resumes mid-trick and hands off to the independe
   await page.evaluate(()=>window.releaseBoardLock());
   await page.getByRole('heading',{name:'Plan your source of tricks'}).waitFor();
   await page.reload();await page.getByRole('heading',{name:'Plan your source of tricks'}).waitFor();
+  await button(page,'Hint').click();
+  await page.getByText(/Count each ace and king/).waitFor();
+  await button(page,'Four sure tricks, then develop diamonds').click();
+  const play=async card=>page.locator('[data-board-card="'+card+'"]').click();
+  await play('3♠');await play('A♠');await button(page,'Collect the trick').click();
+  await play('5♦');await play('K♦');await button(page,'Collect the trick').click();
+  await page.getByRole('heading',{name:'How can you reach dummy?'}).waitFor();
+  await page.reload();
+  await page.getByText(/1 won · Target 8 · 11 tricks left · 7 more needed/).waitFor();
+  await page.locator('.nt-turn').getByText(/East leads next/).waitFor();
+  await page.getByRole('button',{name:'6 of diamonds'}).click();
+  await page.getByRole('heading',{name:'Play from South · Trick 3'}).waitFor();
+  await page.reload();
+  assert.match(await page.locator('.nt-turn').innerText(),/East led A♣ · South to play/);
+  await page.getByText(/Correct. South can lead/).waitFor();
+  await play('2♣');
+  await page.getByRole('heading',{name:'Play from dummy · Trick 3'}).waitFor();
   await page.evaluate(async()=>{
     const l=BridgeCourse.byId.get('full-nt'),tick=()=>new Promise(r=>setTimeout(r,4));
     for(let i=0;i<75;i++){
@@ -280,6 +354,8 @@ test('A complete no-trump board resumes mid-trick and hands off to the independe
   await page.getByRole('heading',{name:'Who makes the opening lead?'}).waitFor();
   const scoring=await page.evaluate(()=>BridgeCourse.load(BridgeCourse.byId.get('full-nt')).boards[0].result);
   assert.equal(scoring.nsTricks,scoring.declarerTricks);
+  assert.equal(scoring.decisions.find(d=>d.skill==='plan').hint,true);
+  assert.equal(scoring.skills.plan,false);
   await page.reload();await page.getByRole('heading',{name:'Who makes the opening lead?'}).waitFor();
 });
 
@@ -375,7 +451,7 @@ test('A solo learner can finish both Bridge tracks, review the capstones and kee
         await page.getByRole('link',{name:/Start · Find another trick/}).click();
       }
       assert.equal(new URL(page.url()).hash,'#bridge/'+id);
-      await page.waitForFunction(id=>document.title===BridgeCourse.byId.get(id).title+' · Table Study' && document.querySelector('[data-study=answer]'),id);
+      await page.waitForFunction(id=>document.title===BridgeCourse.byId.get(id).title+' · Table Study' && document.querySelector(id==='full-nt'?'[data-board-choice]':'[data-study=answer]'),id);
       await page.evaluate(async id=>{
         const lesson=BridgeCourse.byId.get(id),key='table-study.bridge-course.v1.'+id;
         const press=async (el,k=key)=>{

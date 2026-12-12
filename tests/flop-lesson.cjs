@@ -95,3 +95,25 @@ for (let seed=0;seed<8;seed++) {
 assert.equal(byDeal.size,4);
 for (const horizons of byDeal.values()) assert.equal(horizons.size,2);
 console.log('Flop lesson probabilities, price comparison, counterexample and fresh horizons passed.');
+
+// Validate each interactive explanation against the physical deck and the
+// independently enumerated turn/river pairs above.
+const experiments=vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets/probability.js'),'utf8')+'\nProbability',context);
+for(const [i,hits,total] of [[0,9,47],[1,756,2162],[2,9,46]]){
+  const result=experiments.draw(i);
+  assert.deepEqual([result.wins,result.total],[hits,total]);
+  assert.deepEqual(Array.from(result.cards).sort(),Array.from(riverHits).sort());
+}
+for(const [i,expected] of [[0,9],[1,7]]){
+  const result=experiments.outs(i);
+  const dirty=i?['2♥','J♥']:[];
+  assert.deepEqual(Array.from(result.cards).sort(),Array.from(poker.deck).filter(c=>c.endsWith('♥') && !['8♥','7♥','K♥','4♥',...dirty].includes(c)).sort());
+  assert.deepEqual([result.wins,result.total],[expected,44]);
+  assert.equal(result.options[result.answer],expected*16>(44-expected)*4?'Call 4':'Fold');
+}
+for(const [i,west] of [[0,0],[1,25],[2,50]]){
+  const result=experiments.finesse(i);
+  assert.deepEqual([result.wins,result.total],[west,west+50]);
+  const trumps=experiments.trumps(i);
+  assert.equal(trumps.wins,3-(i===0?2:1));
+}

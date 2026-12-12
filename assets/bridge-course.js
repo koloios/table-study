@@ -41,12 +41,15 @@ const BridgeCourse = (() => {
     return r.boards.every(validBoard);
   }
   function load(lesson) {
-    if(!persistent)return cache.get(lesson.id) || empty();
+    // New learners go straight to West's lead. Keep every existing primer
+    // step and answer index intact for learners already working through it.
+    const start=()=>lesson.id==='full-nt'?{...empty(),at:lesson.steps.length}:empty();
+    if(!persistent)return cache.get(lesson.id) || start();
     let raw;
-    try {raw=localStorage.getItem(prefix+lesson.id);} catch {persistent=false;return cache.get(lesson.id) || empty();}
+    try {raw=localStorage.getItem(prefix+lesson.id);} catch {persistent=false;return cache.get(lesson.id) || start();}
     let record;
     try {record=JSON.parse(raw);} catch {}
-    if(!validRecord(lesson,record))record=empty();
+    if(!validRecord(lesson,record))record=start();
     if(lesson.id==='defend-board' && record.boards.length===2 && Array.isArray(record.extraDefenceBoards) && record.extraDefenceBoards.every(validBoard)){
       record.boards=record.boards.concat(record.extraDefenceBoards);
       delete record.extraDefenceBoards;
@@ -195,6 +198,7 @@ const BridgeCourse = (() => {
     }).join('')+'</div>';
   }
   function review(lesson,r) {
+    if(!Object.keys(r.marks).length)return '';
     return '<details class="bridge-reference"><summary>Review your decisions</summary>'+lesson.steps.map((s,i)=>{
       const m=r.marks[i];
       if(!m?.picks?.length)return '';
@@ -238,7 +242,8 @@ const BridgeCourse = (() => {
             '</strong><p>'+written(lesson,step.why)+'</p></div>'+btn('Continue','next',true):
             playChoices(lesson,step,mark,firstCard)+(picks.length?'<p class="feedback" tabindex="-1" data-feedback>You chose '+written(lesson,step.choices[choice])+'. '+written(lesson,step.why)+' Try the decision again.</p>':'')+
             (mark?.hint?'<p class="note">Hint · '+written(lesson,step.hint)+'</p>':btn('Hint','hint')))+
-          '</section></div>'+references(lesson);
+          '</section></div>'+(accepted && step.experiment?'<section data-experiment></section>':'')+references(lesson);
+        if(accepted && step.experiment)Probability.mount(root.querySelector('[data-experiment]'),step.experiment);
         root.querySelectorAll('[data-study]').forEach(b=>b.onclick=()=>update(r=>{
           const m=r.marks[at] ||= {picks:[],hint:false};
           if(b.dataset.study==='hint')m.hint=true;
@@ -266,7 +271,7 @@ const BridgeCourse = (() => {
             return CourseProgress.withLock(key,()=>{
               if(!active() || host.isConnected===false)return;
               const latest=load(lesson),b=latest.boards[variant] || {actions:[]};
-              if(b.result || JSON.stringify(b.actions)!==JSON.stringify(expected)) {show(true);return;}
+              if(latest.at!==lesson.steps.length || b.result || JSON.stringify(b.actions)!==JSON.stringify(expected)) {show(true);return;}
               b.actions=actions.slice();
               if(result)b.result=result;
               latest.boards[variant]=b;
@@ -275,10 +280,24 @@ const BridgeCourse = (() => {
             });
           }
           BridgeBoard.mount(host,lesson.id,variant,result=>writeBoard(result.actions,result),previous.slice(),actions=>writeBoard(actions));
+          if(lesson.id==='full-nt' && !variant && !previous.length && !record.version){
+            const warmup=document.createElement('button');
+            warmup.type='button';
+            warmup.className='btn';
+            warmup.textContent='Practise with shorter examples first';
+            warmup.onclick=()=>update(r=>{r.at=0;});
+            host.append(warmup);
+          }
           if(focus)host.querySelector('[data-board-focus]')?.focus();
           return;
         }
         const evidence=skillEvidence(lesson,record);
+        if(lesson.id==='full-nt'){
+          const plans=record.boards[1].result.decisions.filter(d=>d.skill==='plan');
+          if(!plans.length)evidence.plan='Yet to observe';
+          else if(plans.some(d=>!d.correct))evidence.plan='Review the second board';
+          else evidence.plan=plans.some(d=>d.hint)?'With help':'Independent';
+        }
         const boardReviews=record.boards.map((b,i)=>{
           if(!b?.result)return '';
           const outcome=lesson.id.endsWith('-board')?'South scored '+Number(b.result.southScore):
