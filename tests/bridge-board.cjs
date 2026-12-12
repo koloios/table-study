@@ -51,6 +51,7 @@ function simulate(id,variant,branch,style){
         if(branch==='partscore' && s.auction.length>0)choice='Pass';
         break;
       }
+      case 'roles':choice=p.answer;break;
       case 'leader':
         checkDeal(s);
         if(s.auction.length){
@@ -159,7 +160,7 @@ assert.equal(B.points(null,0,true),0);
 // The public UI hides all other seats before the opening lead, then shows
 // dummy but never the defending partner. Original, unsaved setups resume.
 const ctx=vm.createContext({});
-for(const f of ['card-notes','bridge-board'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets',f+'.js'),'utf8'),ctx);
+for(const f of ['card-notes','bridge-board','bridge-workshop'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets',f+'.js'),'utf8'),ctx);
 const mount=vm.runInContext('BridgeBoard.mount',ctx);
 function screen(id,variant,actions){
   const root={innerHTML:'',querySelectorAll:()=>[],querySelector:()=>({focus(){}})};

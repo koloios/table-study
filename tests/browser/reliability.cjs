@@ -884,3 +884,87 @@ test('A simple raise describes support while the declarer depends on who named t
   await button(page,'North').click();
   await page.getByText(/2♠ by North/).waitFor();
 });
+
+test('The final pair keeps prior decisions and offers a resumable declarer board after a missed rebid',async t=>{
+  const {page,context}=await open(t,'/#bridge');
+  const key='table-study.bridge-course.v1.declare-board';
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(15000);
+  const first=await page.evaluate(()=>{
+    // Restore real, completed deals with a missed game decision on each South auction.
+    function completed(id,v){
+      let s=BridgeBoard.resume(id,v);
+      while(s.phase!=='done'){
+        const p=BridgeBoard.panel(s);
+        let a=p.answer || p.options[0];
+        if(s.phase==='auction' && id==='declare-board')a=s.auction.length?'Pass':p.options[1];
+        if(s.phase==='leader')a=s.turn;
+        if(s.phase==='score')a=String(BridgeBoard.result(s).southScore);
+        if(s.phase==='play')a=!s.trick.length && !s.tricks.length?s.b.lead:BridgeBoard.legal(s.hands[s.turn],s.trick)[0];
+        s=BridgeBoard.resume(id,v,[...s.actions,a]);
+      }
+      return {actions:s.actions,result:BridgeBoard.result(s)};
+    }
+    const boards=[completed('declare-board',0),completed('declare-board',1)];
+    for(const l of BridgeCourse.foundation){
+      const deals=l.id==='declare-board'?boards:l.id==='defend-board'?[completed(l.id,0)]:[];
+      // The map needs completed records for the earlier teaching boards.
+      if(['full-nt','defend','draw-trumps'].includes(l.id)){
+        for(let i=0;i<(l.id==='full-nt'?2:1);i++)deals.push({actions:[],result:{decisions:[],skills:{},southScore:0}});
+      }
+      localStorage.setItem('table-study.bridge-course.v1.'+l.id,JSON.stringify({at:l.steps.length,marks:{},boards:deals,pilotDone:true,labDone:true,version:1}));
+    }
+    return boards;
+  });
+  await page.reload();
+  const primary=page.locator('.bridge-continue a.main');
+  await primary.waitFor();
+  assert.equal(await primary.textContent(),'Play a fresh declarer board');
+  await primary.click();
+  assert.equal(new URL(page.url()).hash,'#bridge/declare-board/3');
+  await page.getByText(/Optional practice · Board 3/).waitFor();
+  await page.setViewportSize({width:360,height:800});
+  const old=await context.newPage();
+  await old.goto(page.url());
+  await button(old,'1♥').waitFor();
+  await button(page,'1♥').press('Enter');
+  await page.locator('.auction-grid').getByText('2♥',{exact:true}).waitFor();
+  await button(old,'Pass').click();
+  await old.locator('.auction-grid').getByText('2♥',{exact:true}).waitFor();
+  await old.close();
+  await button(page,'Pass').click();
+  await page.getByRole('heading',{name:'Read the final contract'}).waitFor();
+  assert.equal(await page.locator('.felt .note-card').count(),13);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.goto('/#bridge');
+  await page.getByRole('link',{name:'Resume your declarer board'}).click();
+  await button(page,'South declares · North dummy · 8 tricks').click();
+  await button(page,'West').click();
+  await page.getByText('North · Dummy',{exact:true}).waitFor();
+  await page.reload();
+  await button(page,'Draw opposing trumps').waitFor();
+  await page.evaluate(async key=>{
+    for(let n=0;n<70;n++){
+      const actions=JSON.parse(localStorage.getItem(key)).extraDeclarerBoards[0].actions;
+      const s=BridgeBoard.resume('declare-board',2,actions);
+      if(s.phase==='done')return;
+      const p=BridgeBoard.panel(s);
+      const a=s.phase==='score'?String(BridgeBoard.result(s).southScore):p.answer || p.options[0];
+      const selector=s.phase==='play'?'[data-board-card="'+BridgeBoard.legal(s.hands[s.turn],s.trick)[0]+'"]':'[data-board-choice="'+p.options.indexOf(a)+'"]';
+      document.querySelector(selector).click();
+      await navigator.locks.request(key,()=>{});
+    }
+    throw Error('Third board did not end');
+  },key);
+  await page.getByText('What if you chose the other level?',{exact:true}).click();
+  await page.locator('details[open] .score-pair span').filter({hasText:/^4♥/}).waitFor();
+  await button(page,'Finish board').click();
+  await page.getByRole('heading',{name:'Latest full board'}).waitFor();
+  const record=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+  assert.deepEqual(record.boards,first);
+  assert.equal(record.extraDeclarerBoards[0].result.skills.bid,true);
+  await page.getByRole('link',{name:'See course results'}).click();
+  await primary.waitFor();
+  assert.equal(await primary.textContent(),'Enter Intermediate Bridge');
+  assert.deepEqual(errors,[]);
+});

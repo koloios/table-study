@@ -2,10 +2,10 @@
 (() => {
   const app=document.querySelector('#app');
   // A cached entry page can still request the pre-release script URLs.
-  if(typeof Probability==='undefined' || typeof CardNotes==='undefined' || typeof CardNotes.name!=='function' || typeof Course==='undefined' || typeof Course.riverHand!=='function' || typeof Strategy==='undefined' || typeof Capstone==='undefined' || typeof BigBlindHand==='undefined' || typeof Assessment==='undefined' || typeof ValueBetting==='undefined' || typeof MixedRiver==='undefined' || typeof RiverRead==='undefined' || typeof BridgeCourse==='undefined' || typeof BridgeBoard==='undefined' || typeof BridgeLabs==='undefined' || typeof BridgeWorkshop==='undefined' || typeof BridgeWorkshop.auctionGrid!=='function' || typeof BridgeBidding==='undefined' || typeof BridgeBoard.readAuction!=='function' || typeof BridgeBoard.scoreSheet!=='function' || !Course.units.some(u=>u.id==='flop-odds')){
+  if(typeof Probability==='undefined' || typeof CardNotes==='undefined' || typeof CardNotes.name!=='function' || typeof Course==='undefined' || typeof Course.riverHand!=='function' || typeof Strategy==='undefined' || typeof Capstone==='undefined' || typeof BigBlindHand==='undefined' || typeof Assessment==='undefined' || typeof ValueBetting==='undefined' || typeof MixedRiver==='undefined' || typeof RiverRead==='undefined' || typeof BridgeCourse==='undefined' || typeof BridgeBoard==='undefined' || typeof BridgeLabs==='undefined' || typeof BridgeWorkshop==='undefined' || typeof BridgeWorkshop.slip!=='function' || typeof BridgeWorkshop.auctionGrid!=='function' || typeof BridgeBidding==='undefined' || typeof BridgeBoard.readAuction!=='function' || typeof BridgeBoard.scoreSheet!=='function' || !Course.units.some(u=>u.id==='flop-odds')){
     const url=new URL(location.href);
-    if(url.searchParams.get('edition')!=='partnership'){
-      url.searchParams.set('edition','partnership');
+    if(url.searchParams.get('edition')!=='final-boards'){
+      url.searchParams.set('edition','final-boards');
       location.replace(url.href);
     } else app.textContent='The lesson files could not load. Refresh this page to try again.';
     return;
@@ -385,13 +385,13 @@
       }
       else if(page==='bridge' || page==='bridge/intermediate')BridgeCourse.map(app,page.endsWith('/intermediate'));
       else if(page.startsWith('bridge/')){
-        const practice=page.match(/^bridge\/defend-board\/([1-9]\d*)$/);
-        const lesson=BridgeCourse.byId.get(practice?'defend-board':page.slice(7));
+        const practice=page.match(/^bridge\/(declare-board|defend-board)\/([1-9]\d*)$/);
+        const lesson=BridgeCourse.byId.get(practice?practice[1]:page.slice(7));
         if(!lesson){BridgeCourse.map(app);return;}
         const advanced=BridgeCourse.isIntermediate(lesson);
         nav.textContent=advanced?'Intermediate Bridge':'Bridge Foundations';
         nav.href=advanced?'#bridge/intermediate':'#bridge';
-        app.innerHTML='<div class="course-module"></div>';BridgeCourse.mount(app.firstElementChild,lesson,practice?Number(practice[1]):0);
+        app.innerHTML='<div class="course-module"></div>';BridgeCourse.mount(app.firstElementChild,lesson,practice?Number(practice[2]):0);
       }
       else if(page==='intermediate')intermediate();
       else if(page==='holdem'||page==='home'||page.startsWith('practice/'))home();
