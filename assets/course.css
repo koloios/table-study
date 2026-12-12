@@ -811,3 +811,46 @@ button.seat.me { color: var(--ink); }
 [data-layout-info] { margin-top:18px; }
 [data-layout-info] strong { display:block; margin-bottom:6px; }
 [data-try-card] { min-width:54px; }
+
+/* Duplicate score slips and the clockwise auction. */
+.bridge-work .plain { margin-top:14px; }
+.bridge-work .feedback p { margin:6px 0 0; }
+.score-strip {
+  display:grid;
+  grid-template-columns:repeat(13,1fr);
+  gap:4px;
+  margin:20px 0 8px;
+}
+.score-strip i { height:30px; background:#ffffff26; border-radius:3px; }
+.score-strip i.taken { background:var(--lime); }
+.score-strip i.target { outline:2px solid white; outline-offset:1px; }
+.score-slip,.score-pair,.auction-grid { font-variant-numeric:tabular-nums; }
+.score-slip {
+  background:#fffef8;
+  color:var(--ink);
+  padding:16px;
+  border-radius:10px;
+  margin:18px 0 0;
+}
+.score-slip>div:not(.score-pair) {
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  border-bottom:1px solid var(--line);
+  padding:8px 0;
+}
+.score-pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+.score-pair span { display:grid; font-size:14px; }
+.score-pair b { font:600 24px/1.4 Georgia,serif; }
+[data-explore] .prob-switch { margin:10px 0; }
+.score-compare { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:14px; margin:14px 0; }
+.score-compare section { padding:16px; border-radius:12px; background:#ecf1e7; }
+.game-meter { position:relative; background:#d2dfd1; height:12px; border-radius:3px; }
+.game-meter i { display:block; height:100%; border-radius:3px; background:var(--green); }
+.game-meter::after { content:""; position:absolute; bottom:-4px; left:83.33333%; height:20px; border-left:3px solid #a75c15; }
+.auction-grid { width:100%; table-layout:fixed; border-collapse:collapse; margin:18px 0; text-align:center; }
+.auction-grid caption { text-align:left; font-size:14px; margin-bottom:8px; color:#d1e2c9; }
+.auction-grid th,.auction-grid td { padding:8px 2px; border-bottom:1px solid #ffffff45; }
+.auction-grid th { font-size:clamp(13px,2vw,16px); }
+.auction-grid td { font-size:18px; }
+.auction-grid .to-call { color:var(--lime); font-weight:650; font-size:15px; }

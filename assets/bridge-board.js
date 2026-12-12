@@ -84,13 +84,22 @@ const BridgeBoard = (() => {
     const follow=hand.filter(c=>c[1]===trick[0]?.card[1]);
     return follow.length?follow:hand;
   }
+  // Undoubled duplicate scoring, shared by the score slips and full deals.
+  function scoreSheet(contract,tricks,vul) {
+    if(!contract)return {total:0};
+    const level=Number(contract[0]), strain=contract.slice(1), target=6+level;
+    const difference=tricks-target, rate=['♣','♦'].includes(strain)?20:30;
+    const value=level*rate+(strain==='NT'?10:0);
+    const made=difference>=0, game=value>=100;
+    const contracted=made?value:0, over=made?difference*rate:0;
+    const bonus=made?(game?(vul?500:300):50):0;
+    const slam=made && level===6?(vul?750:500):made && level===7?(vul?1500:1000):0;
+    const penalty=made?0:difference*(vul?100:50);
+    return {contract,tricks,vul,level,strain,target,difference,rate,value,made,game,
+      contracted,over,bonus,slam,penalty,total:contracted+over+bonus+slam+penalty};
+  }
   function points(contract,tricks,vul) {
-    if(!contract) return 0;
-    const level=Number(contract[0]), strain=contract.slice(1), extra=tricks-6-level;
-    if(extra<0) return extra*(vul?100:50);
-    const rate=['♣','♦'].includes(strain)?20:30;
-    const base=level*rate+(strain==='NT'?10:0);
-    return base+extra*rate+(base>=100?(vul?500:300):50)+(level===6?(vul?750:500):level===7?(vul?1500:1000):0);
+    return scoreSheet(contract,tricks,vul).total;
   }
   function firstBid(s) { return s.id==='defend-board'?'1♦':'1'+s.b.strain; }
   function auctionChoices(s) {
@@ -110,16 +119,43 @@ const BridgeBoard = (() => {
     }
     return 'Pass';
   }
-  function bid(s,call) {
-    s.auction.push({seat:s.turn,bid:call});s.turn=next(s.turn);
-    const last=s.auction.filter(a=>a.bid!=='Pass').at(-1);
-    const ended=s.auction.length>=4 && s.auction.slice(-3).every(a=>a.bid==='Pass');
-    if(!ended)return;
-    if(!last){s.phase='score';s.turn=null;return;}
-    s.contract=last.bid;
+  // Read an undoubled auction from the dealer. A bid resets the pass count.
+  function readAuction(dealer,calls){
+    const order=['♣','♦','♥','♠','NT'];
+    if(!seats.includes(dealer))return null;
+    let turn=dealer,highest=-1,last=null,passes=0,ended=false;
+    const auction=[];
+    for(const call of calls){
+      if(ended)return null;
+      const entry={seat:turn,bid:call};
+      if(call==='Pass')passes++;
+      else{
+        if(typeof call!=='string' || !/^[1-7](?:NT|[♣♦♥♠])$/.test(call))return null;
+        const n=Number(call[0])*5+order.indexOf(call.slice(1));
+        if(n<=highest)return null;
+        highest=n;
+        last=entry;
+        passes=0;
+      }
+      auction.push(entry);
+      turn=next(turn);
+      ended=passes===(last?3:4);
+    }
+    const state={auction,passes,ended,turn:ended?null:turn,last};
+    if(!ended || !last)return state;
     const strain=last.bid.slice(1);
-    s.declarer=s.auction.find(a=>ns(a.seat)===ns(last.seat) && a.bid.slice(1)===strain).seat;
-    s.turn=next(s.declarer);s.phase='leader';
+    const declarer=auction.find(a=>ns(a.seat)===ns(last.seat) && a.bid.slice(1)===strain).seat;
+    return {...state,contract:last.bid,declarer,dummy:partner(declarer),leader:next(declarer),target:6+Number(last.bid[0])};
+  }
+  function bid(s,call) {
+    const state=readAuction('South',[...s.auction.map(a=>a.bid),call]);
+    s.auction=state.auction;
+    s.turn=state.turn;
+    if(!state.ended)return;
+    if(!state.last){s.phase='score';return;}
+    s.contract=state.contract;
+    s.declarer=state.declarer;
+    s.turn=state.leader;s.phase='leader';
   }
   function record(s,skill,choice,correct,explanation){ s.decisions.push({skill,choice,correct,explanation}); }
   function play(s,card) {
@@ -702,6 +738,6 @@ const BridgeBoard = (() => {
     }
     render(true);
   }
-  return {mount,resume,result,panel,legal,winner,points,reviewBoard};
+  return {mount,resume,result,panel,legal,winner,points,scoreSheet,readAuction,reviewBoard};
 })();
 if(typeof module!=='undefined' && module.exports)module.exports=BridgeBoard;

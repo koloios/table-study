@@ -7,7 +7,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 function runtime(storage=new Map()) {
   const box=vm.createContext({document:{},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}});
-  for(const name of ['card-notes','progress','bridge','bridge-foundations','bridge-strategy','bridge-board','bridge-labs','bridge-course']) {
+  for(const name of ['card-notes','progress','bridge','bridge-foundations','bridge-strategy','bridge-board','bridge-labs','bridge-workshop','bridge-course']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets',name+'.js'),'utf8'),box);
   }
   return {course:vm.runInContext('BridgeCourse',box),storage,labs:vm.runInContext('BridgeLabs',box)};
@@ -102,5 +102,21 @@ test('Both opening leads come from complete disjoint hands and a legal East auct
     assert.equal(step.openingCard,lead);
     assert(step.hand.includes(lead));
     if(step.lead)assert.deepEqual([...step.choices].sort(),[...step.hand].sort());
+  }
+});
+
+test('A saved learner at the first independent check continues without an inserted exercise',()=>{
+  for(const id of ['score','game','auction']){
+    const {course,storage}=runtime();
+    const lesson=course.byId.get(id),at=lesson.steps.findIndex(s=>s.phase==='Check');
+    const record={version:9,at,marks:{},boards:[]};
+    for(let i=0;i<at;i++)record.marks[i]={picks:[lesson.steps[i].correct[0]],hint:false};
+    const key='table-study.bridge-course.v1.'+id;
+    storage.set(key,JSON.stringify(record));
+    const root=rootNode();
+    course.mount(root,lesson);
+    assert(root.innerHTML.includes(lesson.steps[at].prompt));
+    assert(!root.innerHTML.includes('data-workshop'));
+    assert.deepEqual(JSON.parse(storage.get(key)),record);
   }
 });

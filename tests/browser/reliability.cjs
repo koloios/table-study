@@ -460,6 +460,15 @@ test('A solo learner can finish both Bridge tracks, review the capstones and kee
         };
         for(let turn=0;turn<300;turn++){
           const r=BridgeCourse.load(lesson);
+          if(document.querySelector('[data-workshop]')){
+            const path={
+              score:[2,'next',0,'next',1,'next',1,'finish'],
+              game:[2,'finish'],
+              auction:[3,0,0,0,1,'next',0,'next',2,'next',1,'next',1,'next',0,1,'finish']
+            }[id];
+            await press(document.querySelector('[data-work="'+path[r.practice?.length || 0]+'"]'));
+            continue;
+          }
           if(r.at<lesson.steps.length){
             const step=lesson.steps[r.at];
             await press(document.querySelector('[data-choice="'+step.correct[0]+'"]'));
@@ -634,4 +643,124 @@ test('South leads before dummy appears and returns North’s suit after an inter
   const saved=await page.evaluate(()=>BridgeCourse.load(BridgeCourse.byId.get('defend')).boards[0]);
   assert.equal(saved.actions.at(-1),'7♥');
   assert.match(await page.locator('.feedback').innerText(),/Correct.*5♥.*7♥/s);
+});
+
+test('Score slips preserve a first prediction and switch sides when South defends',async t=>{
+  const {page,context}=await open(t,'/#bridge/score');
+  page.setDefaultTimeout(12000);
+  await passShortChecks(page,[1,0,0]);
+  const old=await context.newPage();
+  await old.goto('/#bridge/score');
+  await button(old,'Down 1').waitFor();
+  assert.equal(await page.locator('.score-slip').count(),0);
+  await button(page,'Hint').click();
+  await page.getByText(/Hint · Count the difference/).waitFor();
+  await button(page,'Made with 1 overtrick').press('Enter');
+  await button(page,'Continue').waitFor();
+  await button(old,'Down 1').click();
+  await button(old,'Continue').waitFor();
+  assert.match(await old.locator('.feedback').innerText(),/Correct · Made with 1 overtrick/);
+  await button(page,'Continue').click();
+  await button(page,'+140').click();
+  await button(page,'Score as a defender').waitFor();
+  await page.reload();
+  assert.deepEqual(await page.locator('.score-pair b').allTextContents(),['+140','−140']);
+  await button(page,'Score as a defender').click();
+  await button(page,'Down 2').click();
+  await button(page,'Continue').click();
+  await button(page,'−200').click();
+  await page.locator('.score-compare').waitFor();
+  assert.match(await page.locator('.feedback').innerText(),/You chose −200.*answer is \+200/);
+  assert.deepEqual(await page.locator('.score-compare .score-pair b').allTextContents(),['+100','−100','+200','−200']);
+  await button(page,'Continue to the checks').click();
+  await passShortChecks(page,[2,0]);
+  await page.getByText('Lesson complete',{exact:true}).waitFor();
+  const key='table-study.bridge-course.v1.score';
+  const saved=await page.evaluate(key=>localStorage.getItem(key),key);
+  assert.deepEqual(JSON.parse(saved).practice,['hint','Made with 1 overtrick','next','+140','next','Down 2','next','−200']);
+  await page.getByText('Review your practice',{exact:true}).click();
+  await page.getByText(/Made with 1 overtrick · Hint used/).waitFor();
+  await button(page,'Fill in a score slip').click();
+  await button(page,'Down 1').click();
+  await button(page,'Return to lesson review').click();
+  assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),saved);
+});
+
+test('Game compares identical tricks in three strains without changing saved progress',async t=>{
+  const {page}=await open(t,'/#bridge/game');
+  await page.setViewportSize({width:390,height:844});
+  await passShortChecks(page,[1,2]);
+  assert.equal(await page.locator('[data-comparison]').count(),0);
+  await button(page,'220 points').press('Enter');
+  const comparison=page.locator('[data-comparison]');
+  await comparison.waitFor();
+  const totals=()=>comparison.locator('.score-pair b').allTextContents();
+  assert.deepEqual(await totals(),['+120','−120','−100','+100']);
+  await button(page,'9 tricks').press('Enter');
+  assert.deepEqual(await totals(),['+150','−150','+600','−600']);
+  await button(page,'Non-vulnerable').click();
+  assert.deepEqual(await totals(),['+150','−150','+400','−400']);
+  await button(page,'Hearts · Major').click();
+  await button(page,'10 tricks').press('Enter');
+  assert.deepEqual(await totals(),['+170','−170','+420','−420']);
+  await button(page,'Clubs · Minor').click();
+  await button(page,'11 tricks').press('Enter');
+  assert.deepEqual(await totals(),['+150','−150','+400','−400']);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await button(page,'Continue to the checks').click();
+  await passShortChecks(page,[0,1]);
+  await button(page,'Compare two contracts').waitFor();
+  // A previous release could already have awarded this lesson.
+  await page.evaluate(()=>{
+    const k='table-study.bridge-course.v1.game';
+    const record=JSON.parse(localStorage.getItem(k));
+    delete record.practice;delete record.practiceDone;
+    localStorage.setItem(k,JSON.stringify(record));
+  });
+  await page.reload();
+  await button(page,'Compare two contracts').click();
+  await button(page,'120 points').click();
+  await button(page,'Finish practice').click();
+  await page.getByText('Lesson complete',{exact:true}).waitFor();
+  const saved=await page.evaluate(()=>BridgeCourse.load(BridgeCourse.byId.get('game')));
+  assert.equal(saved.practice,undefined);
+  assert.deepEqual(saved.marks[2].picks,[0]);
+});
+
+test('South can change the final strain, resume after a raise and pass out the next deal',async t=>{
+  const {page}=await open(t,'/#bridge/auction');
+  page.setDefaultTimeout(12000);
+  await page.setViewportSize({width:360,height:780});
+  await passShortChecks(page,[1,2]);
+  await button(page,'1♥').press('Enter');
+  await page.getByText(/North already bid/).waitFor();
+  assert.equal(await page.locator('.to-call').textContent(),'To call');
+  await button(page,'1♠').press('Enter');
+  await button(page,'Show West’s call').click();
+  await button(page,'Show North’s call').click();
+  await button(page,'Show East’s call').waitFor();
+  await page.reload();
+  await page.getByText(/Last bid · 2♠ by North/).waitFor();
+  await button(page,'Show East’s call').click();
+  await button(page,'Pass').click();
+  await button(page,'Show West’s call').click();
+  await button(page,'2♠').waitFor();
+  assert.doesNotMatch(await page.locator('.felt').innerText(),/Last bid ·|Declarer ·|Contract ·/);
+  for(const answer of ['2♠','South','North','West','8']){
+    await button(page,answer).click();
+    await page.locator('[data-work="next"]').waitFor();
+    assert.match(await page.locator('.feedback').innerText(),/Correct/);
+    await page.locator('[data-work="next"]').click();
+  }
+  await page.getByText(/No bid yet · 3 consecutive passes/).waitFor();
+  await button(page,'Pass').click();
+  await button(page,'Deal passed out · 0 points').click();
+  await button(page,'Continue to the checks').waitFor();
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await button(page,'Continue to the checks').click();
+  await passShortChecks(page,[0,1]);
+  await page.getByText('Review your practice',{exact:true}).click();
+  assert.equal(await page.locator('details[open] .auction-grid').count(),2);
+  await page.getByRole('link',{name:/Continue · Describe your opening hand/}).click();
+  await page.getByRole('heading',{name:'Describe your opening hand'}).waitFor();
 });
