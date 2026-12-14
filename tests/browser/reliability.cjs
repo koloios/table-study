@@ -1100,6 +1100,7 @@ test('Playing styles keeps first choices, handles stale tabs and carries the lea
   await page.getByRole('link',{name:'Adaptive practice',exact:true}).click();
   await page.getByText('You missed this skill in Playing styles.').waitFor();
   await button(page,'Bet 4').click();
+  await page.locator('.feedback').waitFor();
   await page.reload();
   await page.getByText('You missed this skill in Playing styles.').waitFor();
   assert.match(await page.locator('.feedback').innerText(),/Correct on your own/);
@@ -1132,6 +1133,7 @@ test('Adaptive practice preserves a miss, retests it before a hint and carries t
   await play('bet');
   assert.match(await panel.innerText(),/Correct with a hint/);
   await next();
+  await panel.locator('[data-pick=fold]').waitFor();
   await page.goto('./#intermediate');
   await page.getByRole('link',{name:'Resume adaptive practice'}).click();
   await play('fold');await next();
@@ -1192,6 +1194,7 @@ test('Flop and turn practice keeps its own history, reveals exact runouts and re
   await second.close();
   assert.match(await panel.innerText(),/38 ÷ 47.*37 ÷ 46/);
   await next();
+  await panel.locator('[data-pick]').first().waitFor();
   await page.getByRole('link',{name:'River practice',exact:true}).click();
   await button(panel,'Bet 4').click();
   await panel.locator('.feedback').waitFor();
@@ -1444,7 +1447,7 @@ test('A first review works offline in memory and retains interactive hand explan
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.goto('./#intermediate');
   await page.getByRole('link',{name:'Your review',exact:true}).click();
-  await page.getByText('All caught up').waitFor();
+  await page.locator('.review-home').getByText('All caught up').waitFor();
   assert.equal(await page.locator('.review-skills li').count(),3);
 });
 
@@ -1565,6 +1568,7 @@ test('Two missed table prices lead to a guided training plan, a protected retry 
   assert.match(await other.locator('.feedback').innerText(),/The answer is/);
   assert.equal((await book()).stats.price.count,3);
   await button(page,'Next decision').click();
+  await page.getByText('Work it through').waitFor();
   await page.reload();
   await page.getByText('Work it through').waitFor();
   assert.equal(await button(page,'Show a hint').count(),0);
@@ -1582,6 +1586,7 @@ test('Two missed table prices lead to a guided training plan, a protected retry 
   assert.equal(completed.stats.price.level,1);
   assert.equal(completed.stats.price.tableCount,2);
   await page.reload();
+  await report.waitFor();
   assert.equal(await report.locator('details').count(),3);
   await report.locator('summary').last().click();
   await report.getByText(/Correct on your own/).waitFor();
@@ -1649,6 +1654,7 @@ test('Dashboard starts a first lesson, resumes its actual step and counts Founda
   await next.click();
   await page.getByText('Who opens the betting?').waitFor();
   await page.goto('./#dashboard');
+  await page.locator('.dash-focus a').waitFor();
   assert.equal(await page.locator('.dash-patterns').count(),0);
   assert.equal(await page.locator('.dash .btn.main').count(),1);
 });
@@ -1888,6 +1894,7 @@ test('Progress integrity · optional draw and river rounds keep earned credit an
       }
       await page.locator('[data-session=new]').click();
       await page.locator('[data-pick]').first().click();
+      await page.locator('[data-session=next]').waitFor();
       await page.goto('./#dashboard');
       await page.reload();
       assert.equal(await page.locator('.dash-course li').last().locator('strong').textContent(),total+' / 11');
@@ -2269,4 +2276,29 @@ test('All standalone previews open offline at 320px and leave learner storage un
     assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0],name);
     assert.deepEqual(errors,[],name);
   }
+});
+
+test('A submitted practice answer survives navigation while another tab holds the save lock',async t=>{
+  const {page}=await open(t,'./#intermediate/adaptive');
+  page.setDefaultTimeout(6000);
+  const key='table-study.adaptive-river.v1';
+  await page.evaluate(key=>new Promise(ready=>{
+    navigator.locks.request(key,()=>new Promise(release=>{
+      window.releasePracticeLock=release;
+      ready();
+    }));
+  }),key);
+  await button(page,'Bet 4').click();
+  assert.equal(await page.locator('.feedback').count(),0);
+  await page.goto('./#library');
+  await page.getByRole('heading',{name:'Choose your game'}).waitFor();
+  await page.evaluate(async key=>{
+    window.releasePracticeLock();
+    await navigator.locks.request(key,()=>{});
+  },key);
+  assert.equal(await page.locator('.feedback').count(),0);
+  assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key))?.answers.length,key),1);
+  await page.goto('./#intermediate/adaptive');
+  await page.reload();
+  assert.match(await page.locator('.feedback').innerText(),/Correct on your own/);
 });

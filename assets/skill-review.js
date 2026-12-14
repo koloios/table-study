@@ -364,13 +364,14 @@ function createSkillReview(clock=()=>new Date()){
         const b=e.target.closest('[data-review-action]');
         if(!b)return;
         const {reviewAction,pick}=b.dataset;
+        // Accept only live controls. A later route change must not cancel a queued save.
+        if(root.isConnected===false)return;
         return CourseProgress.withLock(key,()=>{
-          if(root.isConnected===false)return;
           const current=load(),date=today();
           collect(current,date);
           if(snapshot(current,date)===expected)(plan?training.act:act)(current,date,reviewAction,pick);
           save(current);
-          render(reviewAction==='hint'?'.session-hint':reviewAction==='answer'?'.feedback':'h1');
+          if(root.isConnected!==false)render(reviewAction==='hint'?'.session-hint':reviewAction==='answer'?'.feedback':'h1');
         });
       };
       if(focus)(root.querySelector(focus)||root.querySelector('h1')).focus();

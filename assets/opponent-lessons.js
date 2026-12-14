@@ -227,14 +227,15 @@ const OpponentLessons = (() => {
         const choice=b.dataset.choice, target=Number(b.dataset.at);
         const pick=d && at===answers.length && options(d.kind).includes(choice);
         if(!pick && !(Number.isInteger(target)&&target>=0&&target<=answers.length))return;
+        // Accept only live controls. A later route change must not cancel a queued save.
+        if(root.isConnected===false)return;
         return CourseProgress.withLock(key,()=>{
-          if(root.isConnected===false)return;
           if(JSON.stringify(load())===expected){
             memory=pick?{at,answers:[...answers,choice]}:{at:target,answers};
             if(persistent)try {localStorage.setItem(key,JSON.stringify(memory));}catch{persistent=false;}
             if(pick&&typeof SkillReview!=='undefined')SkillReview.sync(true);
           }
-          render(pick?'.feedback':'h1');
+          if(root.isConnected!==false)render(pick?'.feedback':'h1');
         });
       };
       if(focus)(root.querySelector(focus)||root.querySelector('h1')).focus();

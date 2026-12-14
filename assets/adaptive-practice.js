@@ -287,14 +287,15 @@ function createAdaptivePractice(lesson){
         }else if(done&&session==='new'){
           next=start(state);
         }else return;
+        // Accept only live controls. A later route change must not cancel a queued save.
+        if(root.isConnected===false)return;
         return CourseProgress.withLock(key,()=>{
-          if(root.isConnected===false)return;
           if(JSON.stringify(load()||start())===expected){
             memory=next;
             if(persistent)try{localStorage.setItem(key,JSON.stringify(next));}catch{persistent=false;}
             if(pick&&typeof SkillReview!=='undefined')SkillReview.sync(true);
           }
-          render(target);
+          if(root.isConnected!==false)render(target);
         });
       };
       if(focus)(root.querySelector(focus)||root.querySelector('h1')).focus();

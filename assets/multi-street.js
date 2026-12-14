@@ -318,14 +318,15 @@ const MultiStreet = (() => {
           if(step===2)pick={read:s.read,play:pick?.play};
           if(!validPick(step,pick))return;
         }else if(pick!==undefined)return;
+        // Accept only live controls. A later route change must not cancel a queued save.
+        if(root.isConnected===false)return;
         return CourseProgress.withLock(key,()=>{
-          if(root.isConnected===false)return;
           if(JSON.stringify(load())===expected){
             memory=reading?{...s,read:pick.read}:pending?{at:s.at,answers:[...s.answers,pick]}:{...s,at:s.at+1};
             if(persistent)try{localStorage.setItem(key,JSON.stringify(memory));}catch{persistent=false;}
             if(step===2&&pending&&!reading&&typeof SkillReview!=='undefined')SkillReview.sync(true);
           }
-          render(null,true);
+          if(root.isConnected!==false)render(null,true);
         });
       }
       root.onclick=e=>{
