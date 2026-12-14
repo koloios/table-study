@@ -3,6 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -16,8 +17,18 @@ jobs:
       - run: node --test tests/*.cjs
       - name: Install the browser test driver
         run: npm install --prefix "$RUNNER_TEMP/table-study-tests" --no-save --ignore-scripts playwright-core@1.57.0
-      - name: Check learner paths in Chrome
-        run: NODE_PATH="$RUNNER_TEMP/table-study-tests/node_modules" node --test tests/browser/*.cjs
+      - name: Stage public course files
+        run: node scripts/stage-site.cjs "$RUNNER_TEMP/table-study-site"
+      - name: Check the staged course in Chrome
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/table-study-tests/node_modules"
+          export TABLE_STUDY_SITE="$RUNNER_TEMP/table-study-site"
+          node --test tests/browser/*.cjs
+      - name: Upload the tested site
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/table-study-site
   saved-data:
     runs-on: ubuntu-latest
     steps:
@@ -33,3 +44,20 @@ jobs:
       - name: Check training data and scoring with the standard library
         working-directory: benchmarks/holdem/training
         run: python3.12 -B -S -m unittest test_lab.py
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [test, saved-data]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish Table Study
+        id: deployment
+        uses: actions/deploy-pages@v4

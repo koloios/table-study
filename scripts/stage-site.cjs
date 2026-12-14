@@ -7,7 +7,7 @@ const project=path.resolve(__dirname,'..');
 // Only the two entry points and their runtime dependencies belong on Pages.
 // Keep the simple static HTML contract explicit. Never copy whole directories.
 function siteFiles(root=project){
-  const files=['.nojekyll','index.html','turn-study/index.html'];
+  const files=['.nojekyll','LICENSE','index.html','turn-study/index.html'];
   const index=fs.readFileSync(path.join(root,'index.html'),'utf8');
   for(const [tag] of index.matchAll(/<(?:script|link)\b[^>]*>/gi)){
     const script=/^<script\b/i.test(tag);

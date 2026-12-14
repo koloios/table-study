@@ -4,7 +4,7 @@
 
 Self-paced browser courses for someone sitting down to Texas Hold’em or contract bridge for the first time. Learn four-handed, play-chip Hold’em through a rotating table, showdowns and decisions about the price of seeing another card. Basic arithmetic is introduced where a player needs it.
 
-**Release status.** The links above open GitHub Pages. This guide describes the working copy, which may be ahead of Pages. Routes shown in code, such as `#dashboard`, open in your [local copy](#running-the-site). The standalone previews use simulated progress.
+[Your progress](https://koloios.github.io/table-study/#dashboard) recommends a next step based on activity saved in this browser. [Download the latest release](https://github.com/koloios/table-study/releases/latest) to run the course locally. Unzip the site and open `index.html`. Your progress stays with the browser and site where you earned it. The standalone previews use simulated progress.
 
 ## Hold’em Foundations
 
@@ -30,7 +30,7 @@ Two optional comparisons let you change one assumption at a time. In [One card o
 
 - **Coached table.** Choose Mira (all-rounder), Ivo (selective), Sol (frequent caller) or Nia (aggressive) before your first action. Switching opponents between hands starts a new match. Both seats start with 100 play chips and blinds of 1 and 2. Each opponent estimates equity locally and uses its own thresholds for calling, betting and bluffing. Your draft amount stays in place through hints and in-app navigation until you act. The optional coach samples 400 deals before the river and counts all 990 possible opposing hands on the river. Both calculations assume a uniformly random opponent hand. After the hand, review any decision with just the information available when it was made. A decision facing a bet offers a fresh call-price drill. A turn decision also offers a winning-rivers drill. When you faced a river bet, predict how narrowing the opponent’s range changes your call. Compare the exact counts and chip results at the same price, then return to the selected decision. A completed hand and its review can resume after a reload in the same browser tab.
 - **Check this hand.** After a local deal, try up to three questions using your original cards, stacks and betting history. Skills already due in Your review get priority. The check can cover the price of a call, how many cards a flop call guarantees, winning rivers, a pure bluff’s break-even fold rate or a call against a hypothetical range. Some hands have no suitable question. Each new hand shuffles choices separately for each question. A resumed check keeps its original choices in order. Each question hides future cards and uses clearly labelled examples for unknown holdings. On a river fold, the table also checks whether calling would have earned chips against every possible opposing hand. This observation carries no score.
-- **Follow up on a miss.** Your first answer to each hand-check question updates **Your review** (`#intermediate/review`). Revealing the calculation makes a correct answer guided, even if you hide it or leave the table and return. A hint or miss brings that skill back sooner. Start a fresh review from the summary to put due skills from this hand first. An unfinished review always resumes where you left it. You can skip the check and deal again at any time from the hand result.
+- **Follow up on a miss.** Your first answer to each hand-check question updates [Your review](https://koloios.github.io/table-study/#intermediate/review). Revealing the calculation makes a correct answer guided, even if you hide it or leave the table and return. A hint or miss brings that skill back sooner. Start a fresh review from the summary to put due skills from this hand first. An unfinished review always resumes where you left it. You can skip the check and deal again at any time from the hand result.
 - **Review your river bet.** When you make the first bet on the river, the result can offer a fold estimate. Compare the estimated fold rate with the break-even point for a pure bluff, change the size or compare opponents. The [simulation study](benchmarks/holdem/opponent/README.md#5-board-aware-reviews) groups hands by opponent, public betting history and the five community cards. Reviews compare the board group with the broader history estimate. Only the history estimate appears if fewer than 250 simulations match the board group. A straight or better on the board suppresses the forecast. Neither player’s private cards nor the reply enter the estimate. Unusual bet sizes, stacks and rare histories can leave too few comparable examples. No opponent model grades your play or learns from your sessions.
 - **River bluff lab.** A single river bet offers a precisely solvable decision. Compare an equilibrium opponent with one that bluffs more or less often. The explanation derives the bluff frequency and shows the chip value of calling under each assumption.
 - **Play Slumbot.** Load Eric Jackson’s independently hosted heads-up table on request. Slumbot handles its own deals and decisions. The local coach and replay are available on the coached table. [Slumbot](https://slumbot.com/)
@@ -41,11 +41,11 @@ Two optional comparisons let you change one assumption at a time. In [One card o
 
 [Size a bet and plan the turn](https://koloios.github.io/table-study/#intermediate/streets) puts the learner on the button. Commit to a flop size, a reason, and plans for two possible turns. Compare the resulting pots, stacks, and showdown equity. Replay the same flop against an opponent who folds a weaker holding to the larger bet. Predict which holdings call, then compare the pot on a fold with the pot and remaining range on a call.
 
-**Flop and turn practice** (`#intermediate/draws`) gives you four decisions and two follow-ups from 32 examples with rotating suits. Count the cards a call guarantees, find which rivers win, then price an all-in on the flop and turn. The follow-ups revisit missed skills first, then correct answers that took a hint. This track saves its own progress separately from river practice.
+[Flop and turn practice](https://koloios.github.io/table-study/#intermediate/draws) gives you four decisions and two follow-ups from 32 examples with rotating suits. Count the cards a call guarantees, find which rivers win, then price an all-in on the flop and turn. The follow-ups revisit missed skills first, then correct answers that took a hint. This track saves its own progress separately from river practice.
 
 With hidden cards, calculate the chance of hitting the specified draw. With both hands exposed, the app checks all 990 possible final boards from the flop or 44 rivers from the turn. A split earns half the pot. After answering, change the turn or river to inspect both players’ best five cards. Move the call price slider to see what happens to the break-even percentage and average chip gain. Experiments leave your first answer intact.
 
-**From flop to river** (`#intermediate/multi-street`) connects three hands against Mira, Ivo and Nia. Each hand saves five first decisions. Choose whether to call the flop, find the break-even price for a turn all-in and commit to a play on an example turn. When the actual turn appears, update your read before revealing the river counts, then call or fold. If you fold, later decisions take place in a separate replay. Review the original plan beside the actual decision or try any of the 47 possible turns.
+[From flop to river](https://koloios.github.io/table-study/#intermediate/multi-street) connects three hands against Mira, Ivo and Nia. Each hand saves five first decisions. Choose whether to call the flop, find the break-even price for a turn all-in and commit to a play on an example turn. When the actual turn appears, update your read before revealing the river counts, then call or fold. If you fold, later decisions take place in a separate replay. Review the original plan beside the actual decision or try any of the 47 possible turns.
 
 Each exercise specifies two equally likely hands after the flop bet and a fixed all-in frequency for each holding. These are teaching assumptions. The exercise compares calling and folding, and assumes both players check through to showdown after a turn check. For each holding, 45 turns and 44 rivers remain. The flop calculation averages the checked pots and the better choice against each turn bet, using only information visible to the learner. The selected showdown illustrates one outcome and never changes the grade.
 
@@ -55,9 +55,9 @@ The [mixed river session](https://koloios.github.io/table-study/#intermediate/mi
 
 [Read an unfamiliar river](https://koloios.github.io/table-study/#intermediate/river-read) follows a hand from the preflop raise to a river bet. Infer which hands bet from the earlier action and two stated betting frequencies. Commit to a read, a play and a change that would reverse the decision. The review works through the conditional probability, price and average chip return. A second board gives a different opponent profile and best play.
 
-**Adapt to playing styles** (`#intermediate/styles`) pairs four guided lessons with three independent river decisions. Bluff against Ivo and Sol, count which hands pay off a value bet, price a call against Mira and Nia, then change the shared kicker on a two-pair board. Bluff examples use the local simulation counts. Calling and value-betting exercises state their own hypothetical ranges. The results preserve first decisions and let you revisit any hand. Open the same unit from **Playing styles** on the Practice Table.
+[Adapt to playing styles](https://koloios.github.io/table-study/#intermediate/styles) pairs four guided lessons with three independent river decisions. Bluff against Ivo and Sol, count which hands pay off a value bet, price a call against Mira and Nia, then change the shared kicker on a two-pair board. Bluff examples use the local simulation counts. Calling and value-betting exercises state their own hypothetical ranges. The results preserve first decisions and let you revisit any hand. Open the same unit from **Playing styles** on the Practice Table.
 
-**Adaptive practice** (`#intermediate/adaptive`) starts with four river decisions against four opponents. Practise bluffing, value betting, catching bluffs and reading kickers. Misses in Playing styles and your latest practice results help set the order. Two follow-ups change the board and opponent, giving priority to missed decisions and then to correct answers that needed a hint. After you answer, compare both hands side by side.
+[Adaptive practice](https://koloios.github.io/table-study/#intermediate/adaptive) starts with four river decisions against four opponents. Practise bluffing, value betting, catching bluffs and reading kickers. Misses in Playing styles and your latest practice results help set the order. Two follow-ups change the board and opponent, giving priority to missed decisions and then to correct answers that needed a hint. After you answer, compare both hands side by side.
 
 The session draws from 32 authored examples with rotating suits. Each answer uses the stated simulation estimate, teaching assumptions or exposed cards. Winning or losing a pot at the Practice Table never affects your score. Resume on the same browser or review all six hands. Starting the next session replaces the review and carries forward the latest result for each skill.
 
@@ -71,7 +71,7 @@ The browser keeps daily counts by skill for independent answers, correct answers
 
 ### Personalized training plans
 
-Open **Training plan** (`#intermediate/training`) from the Practice Table, a completed hand check, Intermediate Hold’em or Your review. A new learner starts with call price. Returning learners see one recommended skill and the evidence behind that choice. A dashboard recommendation opens the next plan directly. The previous replay remains available until you start the new plan.
+Open [Training plan](https://koloios.github.io/table-study/#intermediate/training) from the Practice Table, a completed hand check, Intermediate Hold’em or Your review. A new learner starts with call price. Returning learners see one recommended skill and the evidence behind that choice. A dashboard recommendation opens the next plan directly. The previous replay remains available until you start the new plan.
 
 1. Try one decision. You can ask for a hint.
 2. After a miss or hint, work through a guided example with a new deal and a calculation or card comparison. An independent correct answer leads to a related decision, such as using the call price to evaluate a turn all-in.
@@ -83,7 +83,7 @@ Training and spaced review share the same 13 skills and local history. You can r
 
 ### Spaced review
 
-**Your review** (`#intermediate/review`) combines 13 skills from flop and turn practice, From flop to river and adaptive river practice. Playing styles also supplies river results. A new learner can start with three decisions. After that, each review selects up to four due skills, oldest first. Among skills due on the same day, repeated misses (two or more of the last five attempts) come first, followed by recent misses and answers that needed a hint. Eight additional scenarios supply the five multi-street skills. Reviews preserve the original exercises and use different examples from the last three recorded for each skill.
+[Your review](https://koloios.github.io/table-study/#intermediate/review) combines 13 skills from flop and turn practice, From flop to river and adaptive river practice. Playing styles also supplies river results. A new learner can start with three decisions. After that, each review selects up to four due skills, oldest first. Among skills due on the same day, repeated misses (two or more of the last five attempts) come first, followed by recent misses and answers that needed a hint. Eight additional scenarios supply the five multi-street skills. Reviews preserve the original exercises and use different examples from the last three recorded for each skill.
 
 An independent correct answer on a due day schedules the next check in 1, 3, 7, 14 or 30 local calendar days. A guided answer leaves a due review available. An independent success can still advance it that day. Further same-day practice cannot advance the interval again. A miss or hint resets it and makes the skill due now, or tomorrow if already reviewed today. These intervals are teaching defaults. No reminders or accounts are required.
 
@@ -93,7 +93,7 @@ If one skill record is damaged, the app recovers usable skills, practice import 
 
 ### Contract Bridge
 
-In **Enter a competitive auction** (`#bridge/competition`), the doubled penalty table shows the defenders’ total by tricks down and declarer’s vulnerability. The same totals apply with a minus sign to declarer’s side. See [World Bridge Federation, Law 77](https://www.worldbridge.org/wp-content/uploads/2017/03/2017LawsofDuplicateBridge-withhighlights.pdf#page=57).
+In [Enter a competitive auction](https://koloios.github.io/table-study/#bridge/competition), the doubled penalty table shows the defenders’ total by tricks down and declarer’s vulnerability. The same totals apply with a minus sign to declarer’s side. See [World Bridge Federation, Law 77](https://www.worldbridge.org/wp-content/uploads/2017/03/2017LawsofDuplicateBridge-withhighlights.pdf#page=57).
 
 An independent short check requires a correct first answer without a hint. A retry can restore credit only for the same objective. For example, choosing a finesse cannot resolve a missed probability question about the missing king. Related practice still appears, and the lesson can be completed with help.
 
@@ -130,10 +130,10 @@ Open `index.html` directly or serve the repository root with a static web server
 | Mixed river session | [Play four decisions](https://koloios.github.io/table-study/#intermediate/mixed-river) to compare the effect of a new price with the effect of a changed calling range. |
 | Independent river read | [Play the unfamiliar hand](https://koloios.github.io/table-study/#intermediate/river-read) to decide when a pair can catch a bluff and which assumption would change the call. |
 | Opponent styles | Compare the same river against four local opponents in `#intermediate/styles`. |
-| Adaptive flop and turn practice | **Play a draw** (`#intermediate/draws`). Find a river where a flush loses, then change the price of an all-in and check whether your decision changes. |
-| Multi-street decisions | **Play three hands** (`#intermediate/multi-street`). Commit to a plan, update the likely holding and compare a profitable decision with a losing showdown. |
-| Spaced review | **Open your review** (`#intermediate/review`) after a missed decision. Try a different example, compare the first answer with its explanation and check the next review date. |
-| Adaptive river practice | **Play six hands** (`#intermediate/adaptive`). Miss one skill and use a hint on another. Compare the follow-ups and check which skill comes first next time. |
+| Adaptive flop and turn practice | [Play a draw](https://koloios.github.io/table-study/#intermediate/draws). Find a river where a flush loses, then change the price of an all-in and check whether your decision changes. |
+| Multi-street decisions | [Play three hands](https://koloios.github.io/table-study/#intermediate/multi-street). Commit to a plan, update the likely holding and compare a profitable decision with a losing showdown. |
+| Spaced review | [Open your review](https://koloios.github.io/table-study/#intermediate/review) after a missed decision. Try a different example, compare the first answer with its explanation and check the next review date. |
+| Adaptive river practice | [Play six hands](https://koloios.github.io/table-study/#intermediate/adaptive). Miss one skill and use a hint on another. Compare the follow-ups and check which skill comes first next time. |
 | Hand review to targeted practice | [Coached table](https://koloios.github.io/table-study/#table) reviews offer drills based on the street and cost of the selected decision. The exercise uses a separate exposed deal. |
 | Personal training plan | Use `#intermediate/training` to practise three decisions on the recommended skill. |
 | Learning dashboard | Open **Your progress** at `#dashboard` to resume unfinished work or follow the next recommendation. |
@@ -162,7 +162,9 @@ TABLE_STUDY_SITE="$stage/table-study" NODE_PATH="$driver/node_modules" node --te
 python3.12 -m http.server 8000 --bind 127.0.0.1 --directory "$stage"
 ```
 
-Open [the local course library](http://127.0.0.1:8000/table-study/). The staging script prints the public file list and refuses to overwrite a directory. Only the two HTML entry points, their JavaScript and CSS, and `.nojekyll` belong in this package. Serving the full repository from a branch can expose additional files. Staging and the test workflow do not publish the site or change Pages settings.
+Open [the local course library](http://127.0.0.1:8000/table-study/). The staging script prints the public file list and refuses to overwrite a directory. The package includes the two HTML entry points, their JavaScript and CSS, the MIT license and a `.nojekyll` marker for branch-based hosting.
+
+GitHub Pages uses GitHub Actions as its source. On a push to `main` or a manual run on `main`, the workflow uploads the staged directory tested in Chrome. Deployment waits for both test jobs to pass. Pull requests run the checks without publishing. The Pages upload omits hidden files such as `.nojekyll`. To restore a previous version, revert the relevant change on `main` and let the same checks run again.
 
 ### Optional local experiments
 
@@ -175,7 +177,7 @@ Open `benchmarks/holdem/opponent/artifacts/Learning-path.html` for the returning
 
 ## Licensing and external resources
 
-The project has no declared repository license yet. The maintainer still needs to choose one for the original course and code. Slumbot runs on its own site. The optional experiments reference third-party models including Laya and D1. No model weights or third-party training software are included in the public package.
+Table Study’s original code and lessons are available under the [MIT License](LICENSE). Keep the copyright and permission notice with copies or substantial portions. Third-party materials and services retain their own terms. Slumbot runs on its own site. The optional experiments reference third-party models including Laya and D1. No model weights or third-party training software are included in the public package.
 
 ## Design references
 

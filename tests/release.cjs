@@ -17,7 +17,7 @@ test('The staged site has both entry points, all runtime files and no developmen
   const root=path.resolve(__dirname,'..');
   const site=path.join(scratch(t),'site');
   const assets=fs.readdirSync(path.join(root,'assets')).filter(name=>/\.(js|css)$/.test(name));
-  const expected=['.nojekyll','index.html','turn-study/index.html',...assets.map(name=>'assets/'+name)].sort();
+  const expected=['.nojekyll','LICENSE','index.html','turn-study/index.html',...assets.map(name=>'assets/'+name)].sort();
   assert.deepEqual(stageSite(site),expected);
   assert.deepEqual(fs.readdirSync(site,{recursive:true}).filter(name=>fs.statSync(path.join(site,name)).isFile())
     .map(name=>name.split(path.sep).join('/')).sort(),expected);
