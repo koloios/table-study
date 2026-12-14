@@ -95,7 +95,7 @@ const RiverRead = (() => {
       '<p class="calc">Call earns ('+drawBets+' ÷ '+(valueBets+drawBets)+') × '+base.finalPot+' − '+d.bet+' ≈ <strong>'+chips(base.ev)+' chips</strong>. Folding earns 0. <strong>'+plays[play]+'</strong> earns more under this read.</p>'+
       '<h3>What would change the decision?</h3><p>'+reversal.text+'</p><details><summary>Check the other assumptions</summary>'+rows.filter(row=>!row.flip).map(row=>'<p>'+row.text+'</p>').join('')+'</details>'+
       '<p>At a live table the frequencies are estimates. This line can fit both a value bet and a bluff. Your decision depends on how often each takes it.</p>'+
-      '<div class="actions"><a class="btn main" href="#table">Play at the Practice Table</a><button class="btn" data-replay>Try the other hand</button></div>';
+      '<div class="actions"><a class="btn main" href="#intermediate/styles">Adapt to playing styles</a><a class="btn" href="#table">Play at the Practice Table</a><button class="btn" data-replay>Try the other hand</button></div>';
   }
   function mount(root,group) {
     document.title='Read an unfamiliar river · Table Study';
@@ -125,5 +125,6 @@ const RiverRead = (() => {
     }
     render();
   }
-  return {mount,status};
+  const completedBefore=()=>load().run>0;
+  return {mount,completedBefore,status};
 })();

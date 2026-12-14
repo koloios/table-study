@@ -145,3 +145,27 @@ test('the mixed declarer checkpoint works against both guarded king placements a
   assert.equal(takesBoth('A',true), false);
   assert.equal(takesBoth('A',false), false);
 });
+
+test('The club ruff in the suit-plan retry wins against every permitted defensive response',()=>{
+  const B=require('../assets/bridge-board.js');
+  const retry=unit('suit-plan').steps.find(s=>s.phase==='Retry');
+  assert.match(retry.scene,/four spades/i);
+  assert.match(retry.scene,/West and East must both follow clubs/);
+  assert.match(retry.scene,/void in clubs/);
+  assert.deepEqual(accepted(retry),['A club to ruff in dummy']);
+  const ranks=[...'23456789TJQKA'];
+  let responses=0;
+  for(const south of ranks)for(const west of ranks)for(const east of ranks){
+    if(new Set([south,west,east]).size!==3)continue;
+    for(const trump of ranks){
+      const trick=[{seat:'South',card:south+'♣'}];
+      for(const [seat,card] of [['West',west+'♣'],['North',trump+'♠'],['East',east+'♣']]){
+        if(seat!=='North')assert.deepEqual(B.legal([card,trump==='A'?'K♠':'A♠'],trick),[card]);
+        trick.push({seat,card});
+      }
+      assert.equal(B.winner(trick,'♠'),'North');
+      responses++;
+    }
+  }
+  assert.equal(responses,13*12*11*13);
+});

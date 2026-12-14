@@ -6,6 +6,29 @@ const CourseProgress = (() => {
   const legacyKey='table-study.foundations.v1';
   const prefix='table-study.foundations.v2.';
   const isRecord=value=>value && typeof value==='object' && !Array.isArray(value);
+  // Retain the latest raw value per key. A failed write must not let an older
+  // disk value replace a newer in-memory answer on the next route change.
+  const memory=new Map(),temporary=new Set();
+  const storage={
+    getItem(key){
+      if(!temporary.has(key)){
+        try{memory.set(key,localStorage.getItem(key));}
+        catch{temporary.add(key);}
+      }
+      return memory.get(key)??null;
+    },
+    setItem(key,value){
+      memory.set(key,value);
+      if(!temporary.has(key)){
+        try{localStorage.setItem(key,value);}
+        catch{temporary.add(key);}
+      }
+    },
+    get persistent(){return temporary.size===0;},
+    warning(){
+      return this.persistent?'':'<p class="note" role="status">Some progress is only available in this tab until you reload.</p>';
+    }
+  };
   function open(storage,unitIds,skillIds) {
     const saved={practice:{}};
     const previous=new Map();
@@ -78,5 +101,5 @@ const CourseProgress = (() => {
       return denied(error);
     }
   }
-  return {open,withLock};
+  return {open,withLock,storage};
 })();

@@ -1,2 +1,7 @@
 .DS_Store
 turn-study/preview.jpg
+node_modules/
+__pycache__/
+*.onnx
+*.onnx_data
+*.safetensors

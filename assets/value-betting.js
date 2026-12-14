@@ -171,5 +171,6 @@ const ValueBetting = (() => {
     }
     render(false);
   }
-  return {mount,status,analyze,guided,firstRead,secondRead,independent};
+  const completedBefore=()=>read().attempt>0;
+  return {mount,completedBefore,status,analyze,guided,firstRead,secondRead,independent};
 })();

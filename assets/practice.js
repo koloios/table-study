@@ -5,7 +5,7 @@ const Practice = (() => {
     order:'Find the next player', blind:'Read the blinds', cost:'Count the chips owed',
     best:'Read the best five', winner:'Award the pot', outs:'Count winning rivers',
     unseen:'Count unseen cards', horizon:'Choose one card or two', pot:'Build the final pot', price:'Price a call',
-    count:'Predict a sample count', independent:'Reason about independent deals'
+    count:'Predict a sample count', independent:'Reason about independent deals', streak:'Calculate a losing streak'
   };
   const byStep = {
     seats:[null,'order',null,'order','blind','order','order','order','order','cost'],
@@ -13,7 +13,7 @@ const Practice = (() => {
     rivers:[null,'outs',null,'outs','outs','unseen'],
     'flop-odds':['unseen','horizon','unseen','horizon','winner','horizon'],
     price:[null,'pot',null,'pot','price'],
-    sample:['count',null,'independent','count','independent'],
+    sample:['count',null,'independent','streak','count','independent'],
     review:[null,'price','price','price']
   };
   function skillAt(unit,index) {return byStep[unit]?.[index];}
@@ -45,7 +45,8 @@ const Practice = (() => {
       table.button=posted===1?1:0;
       table.street='Before the flop · Facing a raise';
       table.pot=total+3;
-      return question('You have posted '+posted+'. An opponent raises to '+total+' total. How many chips must you add?',numeric(total-posted,[total,total+posted]),total-posted,total+' − '+posted+' = '+(total-posted)+' more chips.','Count only the additional chips you owe.',table);
+      table.fold=posted===1?[1]:[3,1];
+      return question('You have posted '+posted+'. '+(posted===2?'Ivo folds. ':'')+'Mira raises to '+total+' total and Sol folds. How many chips must you add to call?',numeric(total-posted,[total,total+posted]),total-posted,total+' − '+posted+' = '+(total-posted)+' more chips.','Count only the additional chips you owe.',table);
     }
     if(skill==='best'||skill==='winner'){
       const ranks='23456789TJQKA';
@@ -69,6 +70,15 @@ const Practice = (() => {
     const trials=44*(variant+2), expected=wins*trials/44;
     if(skill==='count')return question('With '+wins+' winning rivers out of 44, how many wins would you expect across '+trials+' independent trials?',numeric(expected,[expected+wins,expected-2]),expected,trials+' × '+wins+'/44 = '+expected+' expected wins.','Multiply sample size by the chance per trial.');
     const streak=variant+2;
+    if(skill==='streak'){
+      const miss=44-wins,answer=Course.pct((miss/44)**streak);
+      const choices=[answer,Course.pct(miss/44),Course.pct((wins/44)**streak)];
+      choices.push(...choices.splice(0,seed%choices.length));
+      return question('You win on '+wins+' of 44 rivers and reset the deck every time. How often will all '+streak+' deals miss?',
+        choices,answer,
+        'There are 44 − '+wins+' = '+miss+' losing cards. Multiply '+miss+'/44 by itself across '+streak+' deals to get '+answer+'.',
+        'Find the chance of a miss, then multiply one factor for each independent deal.');
+    }
     return question('Suppose the last '+streak+' independent trials all missed. We restore the whole turn before the next deal. What is the chance to win?', [wins+'/44',wins+'/'+(44-streak),'A win is certain'],wins+'/44','The reset restores the same '+wins+' winners among 44 cards.','Ask whether the last cards remain out of the next trial.');
   }
   function batchProbability(n,k,p) {

@@ -1,0 +1,13 @@
+{
+  "seed": 12122026,
+  "sha256": {
+    "train.jsonl": "7da83a22ac48cdb060f1d9e22ebbda48bcbba552cbc73c0810b4f9e215cf6c00",
+    "train.audit.json": "d68294d538d1a6cb7eda4ed753fba8bf8f664789f706fd24aba653425f9c0ec5",
+    "validation.jsonl": "38f76023420378823c981958142287b1f141fe36179eb0ec02bbd3cdc6e5176f",
+    "validation.audit.json": "cc64fcc7d2e80cbdba2bfb4d8f86de3c298b3a19a836934b88df892236779e69",
+    "test.jsonl": "82535ded06a35d2e8b2d1e528474d4b49021e7479e29625e217bafa16ae57e57",
+    "test.audit.json": "212312a9c2f44d10931c5828dd4fbb7174d353141f6ebf88b058e477a88f4a0b",
+    "close.jsonl": "936873b778d0c6e99435cbfb67f82d285c23fc7a9c99cb7a65c31e6388cf36c5",
+    "close.audit.json": "35e65794824954470c33f53a76b2cda0d5d7a7742fc772aec5efd79ec52617cf"
+  }
+}

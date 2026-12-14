@@ -1,0 +1,440 @@
+{
+  "source": "Colab outputs from cells 15 and 17. Full-prompt aggregate scores only. The compact prompts have both prediction traces.",
+  "summary": {
+    "revision": "ed6524f5ce8961e6b8dbd25004fa9b8ac8e80ec5",
+    "smoke": false,
+    "torch": "2.14.1+cu130",
+    "laya": "0.6.0",
+    "hardware": "Tesla T4",
+    "train_rows": 5000,
+    "validation_rows": 500,
+    "losses": [
+      0.7019132332801818,
+      0.693422905921936,
+      0.6933402903556823,
+      0.6933819463253021
+    ],
+    "validation_correct": 249,
+    "calibration": {
+      "temperature": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "temperature_by_options": {},
+      "n_by_bucket": {
+        "choice:2": 500
+      },
+      "temperature_clamped": {}
+    },
+    "test": {
+      "rows": 1000,
+      "calls": 745,
+      "correct": 495,
+      "pairs_correct": 11,
+      "mean_lost_bb": 2.73626,
+      "street": {
+        "flop": [
+          167,
+          334
+        ],
+        "river": [
+          167,
+          332
+        ],
+        "turn": [
+          161,
+          334
+        ]
+      },
+      "change": {
+        "price": [
+          247,
+          500
+        ],
+        "range": [
+          248,
+          500
+        ]
+      },
+      "reversed": {
+        "rows": 1000,
+        "calls": 772,
+        "correct": 490,
+        "pairs_correct": 11,
+        "mean_lost_bb": 2.68953,
+        "street": {
+          "flop": [
+            163,
+            334
+          ],
+          "river": [
+            160,
+            332
+          ],
+          "turn": [
+            167,
+            334
+          ]
+        },
+        "change": {
+          "price": [
+            244,
+            500
+          ],
+          "range": [
+            246,
+            500
+          ]
+        }
+      },
+      "order_changes": 483
+    },
+    "close": {
+      "rows": 500,
+      "calls": 397,
+      "correct": 251,
+      "pairs_correct": 7,
+      "mean_lost_bb": 0.60212,
+      "street": {
+        "flop": [
+          88,
+          168
+        ],
+        "river": [
+          82,
+          166
+        ],
+        "turn": [
+          81,
+          166
+        ]
+      },
+      "change": {
+        "price": [
+          128,
+          250
+        ],
+        "range": [
+          123,
+          250
+        ]
+      },
+      "reversed": {
+        "rows": 500,
+        "calls": 377,
+        "correct": 245,
+        "pairs_correct": 5,
+        "mean_lost_bb": 0.64448,
+        "street": {
+          "flop": [
+            82,
+            168
+          ],
+          "river": [
+            80,
+            166
+          ],
+          "turn": [
+            83,
+            166
+          ]
+        },
+        "change": {
+          "price": [
+            123,
+            250
+          ],
+          "range": [
+            122,
+            250
+          ]
+        }
+      },
+      "order_changes": 226
+    },
+    "passes_standard_gate": false,
+    "peak_allocated_gib": 7.762,
+    "seconds": 1450.3
+  },
+  "probe": {
+    "original/numbers": [
+      "CCFCCCCCCCCCFCCCCCCCCFCCCCCCCCCCCCCCCCCCCCCCFCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCFCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCFCCCCCFCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+      "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCFCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCFCCCCCCCCCCFCCCCCCCCCCCCFCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+    ],
+    "original/yesno": [
+      "CFFCFCFCCFCFFCFCCFCFCFFCFCCFCFFCCFFCCFCFCFFCFCFCFCCFFCFCFCCFFCFCCFFCFCCFCFCFFCCFFCFCCFFCCFFCCFFCFCFCCFCFFCFCFCCFCFCFCFCFCFFCFCFCCFFCCFFCCFCFFCCFCFFCCFFCCFFCFCCFFCCFCFCFFCFCCFFCCFCFCFFCCFCFCFCFCFCFCFCFFCCFCFCFFCCFCFCFCFFCFCCFFCCFFCCFCFFCFCCFCFFCFCFCFCFCFCCF",
+      "CFFCFCFCCFCFFCFCCFCFCFFCFCCFCFFCCFFCCFCFCFFCFCFCFCCFFCFCFCCFFCFCCFFCFCCFCFCFFCCFFCFCCFFCCFFCCFFCFCFCCFCFFCFCFCCFCFCFCFCFCFFCFCFCCFFCCFFCCFCFFCCFCFFCCFFCCFFCFCCFFCCFCFCFFCFCCFFCCFCFCFFCCFCFCFCFCFCFCFCFFCCFCFCFFCCFCFCFCFFCFCCFFCCFFCCFCFFCFCCFCFFCFCFCFCFCFCCF"
+    ],
+    "tuned/numbers": [
+      "FFCFFFCCCCCCFFCCCFCCFFFFCCCCFFCCCFFCCCCCCCCCFFFFFFFFCCCCFFCCCCFFFFCCCCFFFFCCFCCCFFFFCCFFCFCCFFFFFFCCCCCCCCCCFFFFCCCCCCCCCCCCCCFFCCFFCCFCFFFFCCFFFFFFCCCCFFFFFFFCFFCCFFFFFFCCCCFFFFFFCCFFFFFFFFFFFCCFCCCCCCCCCCCCCCFFFFCCCCFFCCFCFCFFFFFFCCFFCCFFCCFFCCCCFFCCCCCF",
+      "CCCCCCFFFFFFCCFCFCCCCCCCFFFFCCFFCCCCFFFFFFCFCCCCCCCCFFCCCCFFFFCCCCFFFFCCCCFCCFCFCCCCCCCCCCCFCCCCCCFFFFFFFFFFCCCCFFFFFFFFFFFFFFCCCFCCFFCFCCCCFFCCCCCCFFFFCCCCCCCCCCCFCCCCCCFFCFCCCCCCCFCCCCCCCCCCCFFCFFFFFFFFFFFFFFCCCCFFFFCCFFCFCCCCCCCCFFCCFFCCCFCCFFCFCCFFFFCC"
+    ],
+    "tuned/yesno": [
+      "CCCCCCFFFFFFCCFFCCCCCCCCFFFFCCFFFFCCFFFFFFCCCCCCCCCCFFFFCCFFFFCCCCFFFFCCCCFFFFFFCCCCCCCCCCFFCCCCCCFFFFFFFFFFCCCCFFFFFFFFFFFFFFCCFFCCFFCCCCCCFFCCCCCCFFFFCCCCCCCCCCFFCCCCCCFFFFCCCCCCFFCCCCCCCCCCFFCCFFFFFFFFFFFFFFCCCCFFFFCCFFCCCCCCCCCCFFCCFFCCFFCCFFFFCCFFFFCC",
+      "FFFFFFCCCCCCFFCCFFFFFFFFCCCCFFCCCCFFCCCCCCFFFFFFFFFFCCCCFFCCCCFFFFCCCCFFFFCCCCCCFFFFFFFFFFCCFFFFFFCCCCCCCCCCFFFFCCCCCCCCCCCCCCFFCCFFCCFFFFFFCCFFFFFFCCCCFFFFFFFFFFCCFFFFFFCCCCFFFFFFCCFFFFFFFFFFCCFFCCCCCCCCCCCCCCFFFFCCCCFFCCFFFFFFFFFFCCFFCCFFCCFFCCCCFFCCCCFF"
+    ]
+  },
+  "comparison": {
+    "original/numbers": {
+      "normal": {
+        "rows": 256,
+        "calls": 249,
+        "correct": 135,
+        "pairs_correct": 7,
+        "mean_lost_bb": 2.52241,
+        "street": {
+          "flop": [
+            44,
+            86
+          ],
+          "river": [
+            42,
+            84
+          ],
+          "turn": [
+            49,
+            86
+          ]
+        },
+        "change": {
+          "price": [
+            69,
+            128
+          ],
+          "range": [
+            66,
+            128
+          ]
+        }
+      },
+      "reversed": {
+        "rows": 256,
+        "calls": 252,
+        "correct": 132,
+        "pairs_correct": 4,
+        "mean_lost_bb": 2.55793,
+        "street": {
+          "flop": [
+            43,
+            86
+          ],
+          "river": [
+            42,
+            84
+          ],
+          "turn": [
+            47,
+            86
+          ]
+        },
+        "change": {
+          "price": [
+            67,
+            128
+          ],
+          "range": [
+            65,
+            128
+          ]
+        }
+      },
+      "order_changes": 9
+    },
+    "original/yesno": {
+      "normal": {
+        "rows": 256,
+        "calls": 128,
+        "correct": 256,
+        "pairs_correct": 128,
+        "mean_lost_bb": 0.0,
+        "street": {
+          "flop": [
+            86,
+            86
+          ],
+          "river": [
+            84,
+            84
+          ],
+          "turn": [
+            86,
+            86
+          ]
+        },
+        "change": {
+          "price": [
+            128,
+            128
+          ],
+          "range": [
+            128,
+            128
+          ]
+        }
+      },
+      "reversed": {
+        "rows": 256,
+        "calls": 128,
+        "correct": 256,
+        "pairs_correct": 128,
+        "mean_lost_bb": 0.0,
+        "street": {
+          "flop": [
+            86,
+            86
+          ],
+          "river": [
+            84,
+            84
+          ],
+          "turn": [
+            86,
+            86
+          ]
+        },
+        "change": {
+          "price": [
+            128,
+            128
+          ],
+          "range": [
+            128,
+            128
+          ]
+        }
+      },
+      "order_changes": 0
+    },
+    "tuned/numbers": {
+      "normal": {
+        "rows": 256,
+        "calls": 133,
+        "correct": 133,
+        "pairs_correct": 9,
+        "mean_lost_bb": 2.51308,
+        "street": {
+          "flop": [
+            41,
+            86
+          ],
+          "river": [
+            46,
+            84
+          ],
+          "turn": [
+            46,
+            86
+          ]
+        },
+        "change": {
+          "price": [
+            68,
+            128
+          ],
+          "range": [
+            65,
+            128
+          ]
+        }
+      },
+      "reversed": {
+        "rows": 256,
+        "calls": 147,
+        "correct": 129,
+        "pairs_correct": 9,
+        "mean_lost_bb": 2.44754,
+        "street": {
+          "flop": [
+            46,
+            86
+          ],
+          "river": [
+            41,
+            84
+          ],
+          "turn": [
+            42,
+            86
+          ]
+        },
+        "change": {
+          "price": [
+            67,
+            128
+          ],
+          "range": [
+            62,
+            128
+          ]
+        }
+      },
+      "order_changes": 232
+    },
+    "tuned/yesno": {
+      "normal": {
+        "rows": 256,
+        "calls": 136,
+        "correct": 128,
+        "pairs_correct": 0,
+        "mean_lost_bb": 2.49204,
+        "street": {
+          "flop": [
+            43,
+            86
+          ],
+          "river": [
+            42,
+            84
+          ],
+          "turn": [
+            43,
+            86
+          ]
+        },
+        "change": {
+          "price": [
+            64,
+            128
+          ],
+          "range": [
+            64,
+            128
+          ]
+        }
+      },
+      "reversed": {
+        "rows": 256,
+        "calls": 120,
+        "correct": 128,
+        "pairs_correct": 0,
+        "mean_lost_bb": 2.58813,
+        "street": {
+          "flop": [
+            43,
+            86
+          ],
+          "river": [
+            42,
+            84
+          ],
+          "turn": [
+            43,
+            86
+          ]
+        },
+        "change": {
+          "price": [
+            64,
+            128
+          ],
+          "range": [
+            64,
+            128
+          ]
+        }
+      },
+      "order_changes": 256
+    }
+  }
+}

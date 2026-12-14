@@ -202,5 +202,6 @@ const Assessment = (() => {
     }
     render();
   }
-  return {mount,status};
+  const completedBefore=()=>read()?.run>0;
+  return {mount,completedBefore,status};
 })();

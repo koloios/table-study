@@ -20,7 +20,7 @@ const context = vm.createContext({
   localStorage: {getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key,value)}
 });
 context.window.localStorage=context.localStorage;
-for (const name of ['poker', 'card-notes', 'flop-lesson', 'lessons', 'probability', 'practice', 'progress', 'intermediate', 'strategy', 'big-blind', 'capstone', 'assessment', 'value-betting', 'mixed-river', 'river-read', 'bridge-foundations', 'bridge-strategy', 'bridge-board', 'bridge-labs', 'bridge-workshop', 'bridge-bidding', 'bridge-course', 'course']) {
+for (const name of ['poker', 'card-notes', 'heads-up', 'river-samples', 'board-samples', 'river-forecast', 'opponent-lessons', 'adaptive-practice', 'draw-practice', 'multi-street', 'training-plan', 'dashboard', 'skill-review', 'hand-check', 'flop-lesson', 'lessons', 'probability', 'practice', 'progress', 'intermediate', 'strategy', 'big-blind', 'capstone', 'assessment', 'value-betting', 'mixed-river', 'river-read', 'bridge-foundations', 'bridge-strategy', 'bridge-board', 'bridge-labs', 'bridge-workshop', 'bridge-bidding', 'bridge-course', 'course']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../assets', name + '.js'), 'utf8'), context);
 }
 function click(action, value = '') {
@@ -117,7 +117,7 @@ vm.runInContext(boot,oldEntry);
 const recovered=new URL(cachedLocation.href);
 assert.equal(recovered.hash,'#rivers/play');
 assert.equal(recovered.searchParams.get('mode'),'practice');
-assert.equal(recovered.searchParams.get('edition'),'final-boards');
+assert.equal(recovered.searchParams.get('edition'),'learner-path');
 vm.runInContext(boot,oldEntry);
 assert.match(cachedApp.textContent,/Refresh/);
 // The reverse mix can also occur: a cached launcher opens a newer module.
@@ -274,6 +274,14 @@ for(const lesson of strategy.units){
 records.set(rangeKey,JSON.stringify({stage:2,clean:true}));
 changeRoute();primaryLink('intermediate/streets','Start · Size a bet and plan the turn');
 records.set('table-study.intermediate.streets.v1',JSON.stringify({stage:2,clean:true}));
+changeRoute();primaryLink('intermediate/draws','Start · Flop and turn practice');
+vm.runInContext('DrawPractice',context).status=()=>'resume';
+changeRoute();primaryLink('intermediate/draws','Resume · Flop and turn practice');
+vm.runInContext('DrawPractice',context).status=()=>'complete';
+changeRoute();primaryLink('intermediate/multi-street','Start · From flop to river');
+vm.runInContext('MultiStreet',context).status=()=>'resume';
+changeRoute();primaryLink('intermediate/multi-street','Resume · From flop to river');
+vm.runInContext('MultiStreet',context).status=()=>'complete';
 changeRoute();primaryLink('intermediate/value','Start · Choose a river value bet');
 valueModule.status=()=>'resume';
 changeRoute();primaryLink('intermediate/value','Resume · Choose a river value bet');
@@ -290,6 +298,14 @@ context.location.hash='#holdem';
 mixedModule.status=()=>'complete';
 changeRoute();primaryLink('intermediate/river-read','Start · Read an unfamiliar river');
 vm.runInContext('RiverRead',context).status=()=>'complete';
+changeRoute();primaryLink('intermediate/styles','Start · Adapt to playing styles');
+vm.runInContext('OpponentLessons',context).status=()=>'resume';
+changeRoute();primaryLink('intermediate/styles','Resume · Adapt to playing styles');
+vm.runInContext('OpponentLessons',context).status=()=>'complete';
+changeRoute();primaryLink('intermediate/adaptive','Start · Adaptive practice');
+vm.runInContext('AdaptivePractice',context).status=()=>'resume';
+changeRoute();primaryLink('intermediate/adaptive','Resume · Adaptive practice');
+vm.runInContext('AdaptivePractice',context).status=()=>'complete';
 changeRoute();primaryLink('table','Play at the Practice Table');
 context.location.hash='#preflop';changeRoute();
 primaryLink('hidden-hand','From one hand to a range');

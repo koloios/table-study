@@ -13,6 +13,41 @@ const BridgeCourse = (() => {
     {title:'Play a table of your own',lessons:foundation.slice(18)}
   ];
   const skillNames={turn:'Turn-taking',score:'Contracts and scoring',bid:'Bidding',plan:'Declarer planning',defence:'Defence'};
+  // Step numbers are the keys already used for saved first answers. A related
+  // retry is useful practice, but can only repair the objective it tests.
+  const objectives={
+    seat:{2:'trick-winner',3:'trick-winner'},
+    follow:{2:'follow-suit',3:'next-lead',4:'trick-count',5:'infer-void'},
+    contract:{3:'opening-leader',4:'tricks-needed',5:'tricks-needed'},
+    'save-winner':{2:'save-winner',3:'save-winner'},
+    count:{2:'sure-tricks',3:'sure-tricks'},
+    establish:{2:'affordable-loss',3:'affordable-loss'},
+    entry:{3:'preserve-entry',4:'preserve-entry'},
+    'full-nt':{2:'established-suit',3:'sure-tricks'},
+    trump:{2:'follow-suit',3:'discard',4:'overruff'},
+    'draw-trumps':{2:'draw-trumps',3:'ruff-eligibility'},
+    'opening-lead':{3:'sequence-lead',4:'sequence-lead'},
+    defend:{2:'infer-void',3:'setting-trick',4:'setting-trick'},
+    score:{3:'undertrick',4:'overtrick',5:'undertrick'},
+    game:{2:'game-score-difference',3:'game-level',4:'game-score-difference'},
+    auction:{2:'legal-bid',3:'auction-roles',4:'legal-bid',5:'opening-leader'},
+    open:{2:'suit-opening',5:'pass',6:'notrump-opening'},
+    respond:{2:'decline-invite',3:'accept-invite',4:'direct-game'},
+    fit:{3:'notrump-rebid',4:'major-fit',5:'dummy',6:'pass-rebid'},
+    'declare-board':{2:'preserve-entry',3:'next-lead',4:'next-lead',5:'preserve-entry'},
+    'defend-board':{2:'setting-trick',3:'penalty',4:'setting-trick',5:'partscore'},
+    finesse:{2:'guaranteed-contract',3:'missing-honor-probability',5:'finesse-play'},
+    distribution:{2:'count-trumps',3:'vacant-spaces',4:'protect-winner',5:'count-trumps'},
+    'manage-lead':{2:'danger-hand',3:'take-winner'},
+    'suit-plan':{2:'dummy-ruff',3:'loser-count',4:'dummy-ruff'},
+    signals:{2:'read-attitude',3:'give-attitude'},
+    conventions:{3:'transfer',4:'offer-strain',5:'choose-strain'},
+    competition:{4:'compete-or-pass',5:'doubled-penalty',6:'answer-double',7:'doubled-penalty'},
+    'mixed-boards':{2:'answer-double',3:'finesse-target',4:'cash-winner',5:'takeout-double',6:'finesse-target',7:'give-ruff'}
+  };
+  for(const lesson of lessons)lesson.steps.forEach((step,i)=>{
+    if(step.phase==='Check'||step.phase==='Retry')step.objective=objectives[lesson.id]?.[i];
+  });
   const boardCounts={'full-nt':2,'draw-trumps':1,defend:1,'declare-board':1,'defend-board':1};
   const extraKey={'declare-board':'extraDeclarerBoards','defend-board':'extraDefenceBoards'};
   const prefix='table-study.bridge-course.v1.';
@@ -96,7 +131,8 @@ const BridgeCourse = (() => {
       const checks=lesson.steps.map((s,i)=>s.phase==='Check' && s.skill===skill?i:-1).filter(i=>i>=0);
       if(!checks.length || !checks.every(i=>r.marks[i]?.picks?.length))continue;
       const retries=lesson.steps.map((s,i)=>s.phase==='Retry' && s.skill===skill?i:-1).filter(i=>i>=0);
-      const clean=checks.every(i=>independent(lesson,r,i)) || (retries.length>0 && retries.every(i=>independent(lesson,r,i)));
+      const clean=checks.every(i=>independent(lesson,r,i)||retries.some(j=>
+        lesson.steps[i].objective&&lesson.steps[j].objective===lesson.steps[i].objective&&independent(lesson,r,j)));
       results[skill]=clean?'Independent':'With help';
     }
     return results;
@@ -177,13 +213,21 @@ const BridgeCourse = (() => {
       '<p class="gameLinks"><a href="'+mapHref(!advanced)+'">'+mapName(!advanced)+'</a>'+(advanced?'':' · <a href="#bridge/play">Original three-trick ending</a>')+'</p>';
   }
 
+  // WBF Law 77. Each row shows the cumulative penalty, not the increment.
+  const doubledScores='<table class="doubled-scores"><caption>Doubled contract · defenders’ total</caption>'+
+    '<thead><tr><th scope="col">Tricks down</th><th scope="col">Non-vulnerable</th><th scope="col">Vulnerable</th></tr></thead>'+
+    '<tbody><tr><th scope="row">1</th><td>+100</td><td>+200</td></tr>'+
+    '<tr><th scope="row">2</th><td>+300</td><td>+500</td></tr>'+
+    '<tr><th scope="row">3</th><td>+500</td><td>+800</td></tr></tbody></table>'+
+    '<p>Use declarer’s vulnerability to pick a column. Defenders add the total. For declarer’s side, subtract it. Each trick down after the third adds 300 to the penalty.</p>';
   function references(lesson) {
     const bidding=lesson.steps.some(s=>s.skill==='bid');
     const scoring=lesson.steps.some(s=>s.skill==='score');
     return '<details class="bridge-reference"><summary>Table reference</summary><p>Clockwise order is North → East → South → West. Follow the suit led if you can. The highest trump wins, or the highest card of the suit led if nobody trumps. The winning seat leads next.</p>'+
       '<p>Declarer’s side needs six tricks plus the bid level. The player on declarer’s left makes the opening lead. Dummy becomes visible after that lead.</p>'+
       (lesson.id==='auction'?'<h3>Reading the auction</h3><p>Four opening passes give both sides zero. Once someone bids, three consecutive passes end the auction. Find the last bid, then the first member of that partnership to name its strain. That player declares.</p>':bidding?'<h3>Partnership card</h3><p>Aces count 4 high-card points, kings 3, queens 2 and jacks 1. On these hands, 12 or more points give you opening strength. A natural 1NT opening shows a balanced 15–17. A one-major opening shows five or more cards, a one-minor opening at least three.</p><p>With a balanced hand and no four-card or longer major opposite 1NT, pass with 0–7, invite with 8–9, and bid 3NT with 10–15 on the course hands. A simple major raise here shows three or more trumps and 6–9 points. A new suit at the one level shows at least four cards and 6+ points. Opener bids again.</p><p>With minimum opening values, raise partner’s new major with four-card support. With a balanced 12–14, no fit and no other major to show at the one level, rebid 1NT.</p>':'')+
-      (scoring?'<h3>Undoubled duplicate scores</h3><p>Each contracted minor-suit trick above six earns 20. In a major it earns 30. No-trump earns 40 for the first and 30 for each additional one. A made partscore adds 50. At 100 contracted trick points, game adds 300 non-vulnerable or 500 vulnerable. Overtricks add 20 in a minor, 30 in a major or no-trump. Down tricks cost 50 each non-vulnerable or 100 vulnerable. Reverse the sign to score the defenders.</p>':'')+'</details>';
+      (scoring?'<h3>Undoubled duplicate scores</h3><p>Each contracted minor-suit trick above six earns 20. In a major it earns 30. No-trump earns 40 for the first and 30 for each additional one. A made partscore adds 50. At 100 contracted trick points, game adds 300 non-vulnerable or 500 vulnerable. Overtricks add 20 in a minor, 30 in a major or no-trump. Down tricks cost 50 each non-vulnerable or 100 vulnerable. Reverse the sign to score the defenders.</p>':'')+
+      (lesson.id==='competition'?doubledScores:'')+'</details>';
   }
   function written(lesson,words) {
     // A bid such as 2♥ names a contract, and must not be announced as a playing card.
@@ -292,6 +336,7 @@ const BridgeCourse = (() => {
           step.auction?leadTable(step,accepted,picks):!openingCard && step.hand?.length?'<p><small>South’s cards</small></p><div class="cards">'+step.hand.map(c=>CardNotes.card(c)).join(' ')+'</div>':'';
         root.innerHTML=intro+'<div class="grid intermediate-grid"><section class="felt bridge-situation"><span class="over">'+step.phase+' · '+mapName(advanced)+'</span><h2>At the table</h2>'+
           '<p>'+written(lesson,step.scene)+'</p>'+diagram+hand+(step.seat && !accepted?'<p>To play · '+escape(step.seat)+'</p>':'')+
+          (lesson.id==='competition'&&step.phase==='Compare'&&step.skill==='score'?doubledScores:'')+
           '</section><section class="panel"><h2 tabindex="-1" data-focus>'+written(lesson,step.prompt)+'</h2>'+
           (accepted?'<div class="feedback" tabindex="-1" data-feedback><strong>'+ (picks.length===1?'Your choice':'After practice')+' · '+written(lesson,step.choices[choice])+
             '</strong><p>'+written(lesson,step.why)+'</p></div>'+btn('Continue','next',true):
@@ -386,6 +431,8 @@ const BridgeCourse = (() => {
           .filter(([k])=>k!=='plan' || lesson.id==='declare-board')
           .map(([k,ok])=>[k,k==='defence' && last.continuationCorrect==null?'No continuation observed':ok?'Independent':'Review your choices'])):null;
         root.innerHTML=intro+'<section class="paper"><h2 tabindex="-1" data-focus>Lesson complete</h2>'+(practiceLabel || workshop===BridgeBidding || boardEvidence?'<h3>Short checks</h3>':'')+resultList(evidence)+
+          (Object.values(evidence).includes('With help')&&lesson.id!=='full-nt'?
+            '<p class="note">With help means a check still needs a correct first answer without a hint. A retry counts only when it tests the same decision.</p>':'')+
           (boardEvidence?'<h3>Latest full board</h3>'+resultList(boardEvidence):'')+
           (practiceReview?'<h3>At the table</h3>'+practiceReview:'')+
           '<div class="actions">'+(next && !fromResults?link(next.id,'Continue · '+next.title,true):'<a class="btn main" href="'+mapHref(advanced)+'">See course results</a>')+

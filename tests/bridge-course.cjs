@@ -6,7 +6,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 function runtime(storage=new Map()) {
-  const box=vm.createContext({document:{},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}});
+  const box=vm.createContext({document:{},Probability:{mount(){}},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}});
   for(const name of ['card-notes','progress','bridge','bridge-foundations','bridge-strategy','bridge-board','bridge-labs','bridge-workshop','bridge-bidding','bridge-course']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets',name+'.js'),'utf8'),box);
   }
@@ -119,4 +119,77 @@ test('A saved learner at the first independent check continues without an insert
     assert(!root.innerHTML.includes('data-workshop'));
     assert.deepEqual(JSON.parse(storage.get(key)),record);
   }
+});
+
+test('A queen-play retry cannot certify a missed or assisted probability check',()=>{
+  for(const assist of ['miss','hint']){
+    const {course}=runtime(),lesson=course.byId.get('finesse'),root=rootNode();
+    course.mount(root,lesson);
+    for(const [i,s] of lesson.steps.entries()){
+      if(i===3){
+        if(assist==='hint')root.click('hint');
+        else root.click('answer',0);
+      }
+      root.click('answer',s.correct[0]);
+      root.click('next');
+    }
+    const saved=course.load(lesson);
+    assert(course.done(lesson,saved));
+    assert.equal(course.skillEvidence(lesson,saved).plan,'With help');
+    assert.match(root.innerHTML,/With help/);
+  }
+});
+
+test('All Bridge checks require matching evidence, including two objectives under the same broad skill',()=>{
+  const {course}=runtime();
+  for(const lesson of course.byId.values()){
+    const marks={};
+    for(const [i,s] of lesson.steps.entries()){
+      if(!['Check','Retry'].includes(s.phase))continue;
+      assert(s.objective,lesson.id+' '+i);
+      marks[i]={picks:[s.correct[0]],hint:false};
+    }
+    for(const [i,s] of lesson.steps.entries()){
+      if(s.phase!=='Check')continue;
+      const evidence=()=>course.skillEvidence(lesson,{marks})[s.skill];
+      assert.equal(evidence(),'Independent');
+      marks[i].hint=true;
+      const match=lesson.steps.findIndex(t=>t.phase==='Retry'&&t.skill===s.skill&&t.objective===s.objective);
+      assert.equal(evidence(),match<0?'With help':'Independent',lesson.id+' '+i);
+      if(match>=0){
+        marks[match].hint=true;
+        assert.equal(evidence(),'With help');
+        marks[match].hint=false;
+      }
+      marks[i].hint=false;
+    }
+  }
+  const score=course.byId.get('score');
+  const marks=Object.fromEntries([3,4,5].map(i=>[i,{picks:[score.steps[i].correct[0]],hint:i===3}]));
+  assert.equal(course.skillEvidence(score,{marks}).score,'Independent');
+  marks[4].hint=true;
+  assert.equal(course.skillEvidence(score,{marks}).score,'With help');
+});
+
+test('Doubled penalties are shown before the comparison and agree with both sides of duplicate scoring',()=>{
+  const {course}=runtime(),lesson=course.byId.get('competition'),root=rootNode();
+  const score=require('./helpers/bridge-score.cjs');
+  course.mount(root,lesson);
+  for(const step of lesson.steps.slice(0,3)){
+    root.click('answer',step.correct[0]);
+    root.click('next');
+  }
+  const rendered=root.innerHTML;
+  const table=rendered.match(/<table class="doubled-scores">.*?<\/table>/)?.[0];
+  assert(table&&rendered.indexOf(table)<rendered.indexOf(lesson.steps[3].prompt));
+  assert.match(rendered,/declarer’s vulnerability/i);
+  assert.match(rendered,/declarer’s side.*subtract/i);
+  for(let down=1;down<=3;down++){
+    const row=table.match(new RegExp('<th scope="row">'+down+'</th>(.*?)</tr>'))[1];
+    const scores=[...row.matchAll(/<td>\+(\d+)<\/td>/g)].map(m=>Number(m[1]));
+    for(const [i,vul] of [false,true].entries())assert.equal(-scores[i],score(2,'♠',8-down,vul,true));
+  }
+  const q=lesson.steps[3];
+  assert.equal(Number(q.choices[q.correct[0]]),-score(2,'♠',7,true,true));
+  assert(rendered.slice(rendered.indexOf('Table reference')).includes(table));
 });

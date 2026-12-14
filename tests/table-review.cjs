@@ -6,17 +6,19 @@ const vm=require('node:vm');
 
 const records=new Map();
 const sessionStorage={getItem:key=>records.get(key)??null,setItem:(key,v)=>records.set(key,v),removeItem:key=>records.delete(key)};
-function openTable(betStreet='turn'){
+function openTable(betStreet='turn',configure){
   const events={};
   const root={innerHTML:'',isConnected:true,addEventListener:(k,fn)=>events[k]=fn,querySelector:()=>({focus(){}})};
   const app={querySelector:()=>root};
   let timer;
   const box=vm.createContext({document:{},sessionStorage,betStreet,setTimeout:fn=>timer=fn,clearTimeout:()=>{timer=null;}});
-  for(const file of ['poker','heads-up','flop-lesson', 'lessons','practice','card-notes','practice-table']){
+  for(const file of ['poker','heads-up','river-samples','board-samples','river-forecast','flop-lesson', 'lessons','practice','card-notes','progress','opponent-lessons','adaptive-practice','draw-practice','multi-street','training-plan','dashboard','skill-review','hand-check','practice-table']){
     vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets',file+'.js'),'utf8'),box);
   }
-  // Control only the opponent for this scenario. The real engine processes every move.
+  // Keep this test on a supported board. The real engine processes every move.
+  vm.runInContext('Math.random=()=>1015568748/4294967296',box);
   vm.runInContext("HeadsUp.chooseAction = v => v.street===betStreet ? {type:'raise',to:v.legal.minRaiseTo} : {type:v.legal.canCheck?'check':'call'}",box);
+  if(configure)configure(vm.runInContext('({HeadsUp,Poker,createHeadsUpEngine})',box));
   const mount=vm.runInContext('PracticeTable.mount',box);
   mount(app,'table',code=>'<i>'+code+'</i>');
   function click(dataset){events.click({target:{closest:()=>({dataset})}});}
@@ -120,4 +122,108 @@ assert.deepEqual(page.engine.riverRangeComparison({...view,opponentHand:['K♦',
 const boardPlays = page.engine.riverRangeComparison({hand:['2♠','3♠'],board:['A♦','K♦','Q♦','J♦','T♦']});
 assert.deepEqual(counts(boardPlays.strongest), [0,990,0,990]);
 assert.equal(boardPlays.strongest.equity,0.5);
+
+// Same pre-action state, three different replies. The estimate and the
+// decision-time view must be independent of the actual response.
+records.clear();
+page=reachRiver(null);
+page.bet(2);
+assert.doesNotMatch(page.root.innerHTML,/fold-review|Compare bet sizes/);
+page.opponent();
+page.click({ui:'forecast'});
+const key='table-study.completed-table.v1';
+const saved=JSON.parse(records.get(key));
+assert.equal(saved.replay.profile,'mira');
+const riverBet=page.root.innerHTML;
+assert.match(riverBet,/How often would Mira fold/);
+assert.match(riverBet,/2 ÷ \(4 \+ 2\) ≈ 33.3%/);
+assert.match(riverBet,/Two face-down cards/);
+assert.doesNotMatch(riverBet,/data-prediction|Mira showed/);
+function replayWith(profile,moves){
+  const prior=JSON.parse(JSON.stringify(saved));
+  prior.replay.profile=profile;
+  prior.replay.moves.splice(-1,1,...moves);
+  records.set(key,JSON.stringify(prior));
+  return openTable(null);
+}
+assert.equal(replayWith(undefined,[{type:'fold'}]).root.innerHTML,riverBet);
+page=replayWith('mira',[{type:'raise',to:4},{type:'call'}]);
+const forecastText=html=>html.match(/<section class="fold-review".*?<\/section>/)[0];
+assert.equal(forecastText(page.root.innerHTML),forecastText(riverBet));
+page.select(4);
+assert.match(page.root.innerHTML,/stronger range/);
+assert.doesNotMatch(page.root.innerHTML,/fold-review/);
+page.click({ui:'back'});
+page.click({ui:'forecast'});
+assert.equal(forecastText(page.root.innerHTML),forecastText(riverBet));
+page=replayWith('ivo',[{type:'call'}]);
+assert.match(page.root.innerHTML,/How often would Ivo fold/);
+assert.notEqual(forecastText(page.root.innerHTML),forecastText(riverBet));
+page.click({ui:'back'});
+page.click({ui:'next'});
+assert.match(page.root.innerHTML,/Hand 2/);
+assert.match(page.root.innerHTML,/Ivo’s turn/);
+page=replayWith('constructor',[{type:'fold'}]);
+assert.match(page.root.innerHTML,/Your turn/);
+assert.equal(records.size,0);
+page=reachRiver(null);
+page.bet(20);
+page.opponent();
+page.click({ui:'review'});
+assert.match(page.root.innerHTML,/No fold estimate/);
+assert.doesNotMatch(page.root.innerHTML,/fold-review/);
+
+// Deal the audit example through the engine, including three burn cards.
+// Only the deck order and the opponent's actions are scripted.
+records.clear();
+page=openTable('river',({HeadsUp,Poker,createHeadsUpEngine})=>{
+  const order=['5♣','A♣','6♥','7♣','2♣','9♠','K♣','3♥','2♦','8♠','2♥','T♦'];
+  const deck=Poker.deck.filter(c=>!order.includes(c)).concat(order.reverse());
+  const engine=createHeadsUpEngine({...Poker,deck});
+  HeadsUp.create=options=>engine.create({...options,rng:()=>0.999});
+  HeadsUp.chooseAction=v=>v.street==='river'?{type:'raise',to:17}:{type:v.legal.canCheck?'check':'call'};
+});
+page.click({ui:'hint'});
+page.click({ui:'math'});
+page.bet(11);
+page.opponent();
+page.opponent();
+assert.match(page.root.innerHTML,/Get a hint/);
+assert.doesNotMatch(page.root.innerHTML,/simulated deals/);
+page.click({move:'check'});page.opponent();
+page.click({move:'check'});page.opponent();
+page.click({ui:'hint'});
+page.click({ui:'math'});
+assert.match(page.root.innerHTML,/272 wins \+ ½ × 57 ties\) ÷ 990/);
+assert.match(page.root.innerHTML,/-0.00202 chips<\/strong>. Folding earns 0. Folding earns more/);
+assert.match(page.root.innerHTML,/Both percentages round to 30.4%. Before rounding, your share is just below/);
+page.click({move:'call'});
+assert.deepEqual(JSON.parse(records.get(key)).study.shown,[true,false,false,true]);
+page.click({ui:'review'});
+page.click({prediction:'fold'});
+assert.match(page.root.innerHTML,/-0.00202 chips<\/strong>. Folding earns more/);
+assert.match(page.root.innerHTML,/Both percentages round to 30.4%. Before rounding, your share is just below/);
+
+// For a two-chip call into a final pot of eight, a half win either
+// side of the exact threshold changes the sign by just 4/990 chips.
+for(const [wins,ties,value,verdict] of [
+  [247,0,'-0.00404','Folding earns more'],
+  [247,1,'0.00','Both actions break even'],
+  [248,0,'0.00404','Calling earns more']
+]){
+  records.clear();
+  const table=reachRiver('river');
+  const uniform={wins,ties,samples:990,equity:(wins+ties/2)/990};
+  const compare=table.engine.riverRangeComparison;
+  table.engine.riverEquity=()=>uniform;
+  table.engine.riverRangeComparison=v=>({...compare(v),uniform});
+  table.click({ui:'hint'});
+  table.click({ui:'math'});
+  const expected=value+' chips</strong>. ';
+  assert(table.root.innerHTML.includes(expected+'Folding earns 0. '+verdict));
+  table.click({move:'call'});
+  table.click({ui:'review'});
+  table.click({prediction:'fold'});
+  assert(table.root.innerHTML.includes(expected+verdict));
+}
 console.log('Fresh drills, river range predictions, decision privacy and completed-hand replay passed.');

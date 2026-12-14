@@ -34,7 +34,7 @@ const Course = (() => {
       ask('Finish the orbit','Hand 4 gives Ivo the button. Who is first to act preflop?',table(3,'Hand 4 · Before the flop',3),names,'You','All four positions have now passed your seat.','Start from the big blind and move clockwise.'),
       ask('Read a fresh deal','A new hand begins. Identify the first player before the flop.',table(checkpointButton,'New hand · Before the flop',3),names,names[first],'The first preflop decision belongs to the seat clockwise from the big blind.','Locate the two forced bets before choosing a seat.',true),
       ask('Skip a folded seat','The small blind folded before the flop. The other three players remain. Who opens this round?',table(checkpointButton,'Flop · Three players remain',7,small),names,names[(small+1)%4],'Start at the button and skip the folded small blind. The big blind acts first here.','Follow the live seats clockwise from the button.',true),
-      ask('What does calling cost?','In another hand you posted the big blind of 2. Mira raises to '+raiseTo+' total and Sol folds. How many additional chips do you put in to call?',table(0,'Before the flop · Facing a raise',raiseTo+3,1),numericChoices(raiseTo-2,[raiseTo,raiseTo+2]),String(raiseTo-2),'You already paid 2 this round. Matching '+raiseTo+' costs '+(raiseTo-2)+' more.','Subtract the chips already committed on this street.',true)
+      ask('What does calling cost?','In another hand you posted the big blind of 2. Ivo folds first. Mira raises to '+raiseTo+' total and Sol folds her small blind. How many additional chips do you put in to call?',table(0,'Before the flop · Facing a raise',raiseTo+3,[3,1]),numericChoices(raiseTo-2,[raiseTo,raiseTo+2]),String(raiseTo-2),'Sol’s 1 stays in the pot. You already paid 2 this round. Matching '+raiseTo+' costs '+(raiseTo-2)+' more.','Subtract the chips already committed on this street.',true)
     ];
   }
   function showdowns(seed) {
@@ -64,11 +64,18 @@ const Course = (() => {
       hint:'Which single rank turns your smaller pair into three of a kind?',
       reason:'You hold two queens, leaving two in the deck. Either gives you three queens to beat Mira’s kings.'}
   ];
-  function freshDraw(seed) {
-    const family=drawFamilies[seed % drawFamilies.length];
+  const flushAgainstSet={
+    deal:{you:['6♠','5♠'],opp:['Q♣','Q♦'],board:['Q♠','9♠','2♣','J♥']},
+    hint:'Mira has three queens. Which cards complete your flush but also pair the jack or the two?',
+    reason:suit=>'Nine cards complete your flush. J'+suit+' and 2'+suit+' also pair the board, giving Mira a full house. That leaves 9 − 2 = 7 winning rivers.'
+  };
+  function freshDraw(seed,version=1) {
+    const index=seed % drawFamilies.length;
+    const family=version===2&&index===0?flushAgainstSet:drawFamilies[index];
     const deal=changeSuits(family.deal, Math.floor(seed / drawFamilies.length) % 4);
     const winners=outcomes(deal).filter(o=>o.result>0).map(o=>o.card);
-    return {deal, winners, hint:family.hint, reason:family.reason};
+    const reason=typeof family.reason==='function'?family.reason(deal.you[0][1]):family.reason;
+    return {deal,winners,hint:family.hint,reason};
   }
   function riverHand(seed) {
     // Rotate the suits of the original guided board when its family comes up.
@@ -81,15 +88,15 @@ const Course = (() => {
     const quote=Poker.callPrice(pot,bet,chance);
     return {deal,winners,reason,total,chance,pot,bet,quote};
   }
-  function draws(seed) {
-    const {deal:fresh, winners, hint}=freshDraw(seed);
+  function draws(seed,version=2) {
+    const {deal:fresh, winners, hint,reason}=freshDraw(seed,version);
     const wins=winners.length;
     return [
       read('One card to come','The river is the final shared card. You hold 8♥ 7♥. The board adds K♥ 4♥, bringing your count to four hearts. Mira shows A♣ A♦. Any heart on the river completes your flush and beats her aces. A winning river card is called an out.',cards(base),'Count the hearts'),
       ask('Count the outs','There are 13 hearts in the deck. How many winning hearts are still unseen?',cards(base),['4','9','13'],'9','Subtract four visible hearts from thirteen. Each remaining heart wins this particular hand.','Count the two hearts you hold and the two on the board.'),
       read('Build the denominator','Swap one of Mira’s aces. Predict which number changes in the fraction, then look at the crossed-out hearts. Explore any remaining river to see both players’ best five.',cards(base,{inspect:true}),'Change one card'),
       ask('Reveal a blocker','Suppose Mira shows A♥ A♦ instead of A♣ A♦. It is still a pair of aces. What changes?',cards(blocked),['8 wins in 44','9 wins in 43','9 wins in 44'],'8 wins in 44','Another heart is visible, so one fewer winning river remains. The total number of known cards stays eight.','Recount visible hearts, then visible cards of any suit.'),
-      ask('Count a fresh draw','How many rivers win for you on this deal?',cards(fresh),numericChoices(wins,[wins+1,wins+2,wins-1]),String(wins),'The winning cards are '+winners.join(' ')+'. That gives '+wins+' of 44, or '+pct(wins/44)+'.',hint,true),
+      ask('Count a fresh draw','How many rivers win for you on this deal?'+(wins===7?' A full house beats a flush. Check which rivers improve both hands.':''),cards(fresh),numericChoices(wins,[wins+1,wins+2,wins-1]),String(wins),reason+' The winning cards are '+winners.join(' ')+'. That gives '+wins+' of 44, or '+pct(wins/44)+'.',hint,true),
       ask('What about a burn card?','The dealer takes the next card off the deck face down before dealing the river. Which probability now applies from your seat?',cards(fresh),[wins+' / 44',wins+' / 43',(wins-1)+' / 43'],wins+' / 44','A burn changes where the river sits in the deck. Its identity is unknown, so every one of the 44 unseen identities still has an equal chance to be the river.','Ask whether you learned the identity of a card.',true)
     ];
   }
@@ -104,18 +111,22 @@ const Course = (() => {
       ask('Make the decision','The call costs '+bet+' and the final pot would be '+quote.finalPot+'. You win 9 of the 44 rivers. Which action earns more on average?',cards(base),['Call','Fold'],quote.ev>0?'Call':'Fold','The price needs '+pct(quote.breakEven)+' wins. You have '+pct(9/44)+'. Calling averages '+quote.ev.toFixed(2)+' chips; folding adds 0.','Divide the call by the final pot and compare with 9/44.',true)
     ];
   }
-  function samples(seed) {
-    const n=[44,88,132,176][seed%4],expect=9*n/44;
+  function samples(seed,version=2) {
+    const n=[version===1?44:220,88,132,176][seed%4],expect=9*n/44;
     return [
       ask('Predict a batch','With one river to come you win 9/44 of the time. If we reset the same turn and draw 44 separate rivers, how many wins should we expect on average?',cards(base),['Exactly 44','About 9','About 35'],'About 9','Expected count = 44 × 9/44 = 9. Individual batches can land above or below nine.','Multiply the number of trials by the win probability.'),
       {...read('Try the river experiment','Deal 10 rivers and look at the observed rate. Then add 100. Every trial starts again with all 44 possibilities. The vertical mark shows the calculated 20.5% chance.',cards(base,{lab:true}),'Explain the result'),lab:true},
-      ask('Could a batch miss every time?','A miss has probability 35/44. In ten independent trials, what is the chance that every trial misses?',cards(base),['Zero after four misses','(35/44)¹⁰','10 × (35/44)'],'(35/44)¹⁰','Multiply the ten independent miss probabilities: about 10.1%. Even a profitable call can lose ten times in a row.','Every reset leaves the next river with the same chance to miss.'),
+      ask('Interpret your own batch','Why can two batches of the same size produce different counts?',cards(base),
+        ['The deck adjusts to the last batch','Resetting restores the same 44 possible rivers','The next batch must offset this one'],
+        'Resetting restores the same 44 possible rivers','Each river is a fresh random draw from the same 44 identities. Batch counts can vary even while the chance per deal stays fixed.',
+        'Which cards are available again after each reset?'),
+      ask('Could a batch miss every time?','Now consider a new batch of ten deals. A miss has probability 35/44. What is the chance that all ten miss?',cards(base),['Zero after four misses','(35/44)¹⁰','10 × (35/44)'],'(35/44)¹⁰','44 − 9 = 35 losing rivers. Two misses in a row have probability 35/44 × 35/44. Keep multiplying for ten independent deals. (35/44)¹⁰ ≈ '+pct((35/44)**10)+'. That’s about one batch in ten. The next deal still wins 9 times in 44 on average.','Every reset leaves the next river with the same chance to miss. Multiply once per deal.'),
       ask('Predict another sample','You reset this exact hand before each of '+n+' river deals. How many wins would you expect on average?',cards(base),numericChoices(expect,[9*(n/44+1),Math.round(n/2)]),String(expect),n+' × 9/44 = '+expect+' expected wins. The observed count can differ.','Scale the nine expected wins per 44 trials to the new sample size.',true),
       ask('The next river','When you reset the deck for the next trial, what is the chance of a heart?',cards(base),['9 / 44','9 / 41','A heart is due'],'9 / 44','The lab restores every card between trials. Drawing several cards from one deck without replacing them would be a different experiment.','Check whether the missed cards stay out of the deck.',true)
     ];
   }
-  function review(seed) {
-    const {deal:fresh,winners}=freshDraw(seed);
+  function review(seed,version=2) {
+    const {deal:fresh,winners}=freshDraw(seed,version);
     const wins=winners.length, chance=wins/44;
     const scenarios=[{pot:Math.max(40,Math.ceil(8/chance)),bet:8},{pot:8,bet:4}];
     if(seed%2) scenarios.reverse();
@@ -145,5 +156,5 @@ const Course = (() => {
     {id:'sample',title:'Test a prediction',goal:'Compare a river sample with its calculated probability.',build:samples},
     {id:'review',title:'Play the review hand',goal:'Play through the hand and defend a fresh decision.',build:review}
   ];
-  return {units,names,base,blocked,outcomes,pct,riverHand};
+  return {units,names,base,blocked,outcomes,pct,riverHand,checkpointVersion:2};
 })();

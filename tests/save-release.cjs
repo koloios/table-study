@@ -109,6 +109,8 @@ a=mountStreets();a.hint();a.prepare();a.finish();
 assert.match(a.root.innerHTML,/Lesson complete/);
 assert.match(a.root.innerHTML,/with practice/);
 assert.equal(get().stage,1);
+assert.match(mountStreets().root.innerHTML,/Lesson complete/);
+assert.match(mountStreets().root.innerHTML,/until you reload/);
 records.delete(bridgeKey);
 const offline=mountBridge();
 offline.click({bridge:'West'});offline.click({card:'K♠'});

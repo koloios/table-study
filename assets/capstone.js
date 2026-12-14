@@ -117,7 +117,7 @@ const Capstone = (() => {
   }
 
   function readRecord(key) {
-    try { return localStorage.getItem(key); } catch { return null; }
+    return CourseProgress.storage.getItem(key);
   }
 
   function load(raw, hand) {
@@ -136,6 +136,10 @@ const Capstone = (() => {
     const record = load(readRecord(hand.key),hand);
     if (!record) return 'new';
     return record.state.result?'complete':'resume';
+  }
+  function completedBefore(seat){
+    const hand=handFor(seat);
+    return load(readRecord(hand.key),hand)?.saved.completedBefore===true;
   }
 
   // Knowledge checks have a single answer. Playing or folding a hand is a separate choice.
@@ -215,7 +219,8 @@ const Capstone = (() => {
     let review = null, drill=null;
     function save() {
       const raw = JSON.stringify(saved);
-      try {localStorage.setItem(hand.key,raw);previousRecord=raw;} catch {}
+      CourseProgress.storage.setItem(hand.key,raw);
+      previousRecord=raw;
     }
     function anotherTabChangedHand() {
       const raw = readRecord(hand.key);
@@ -259,6 +264,7 @@ const Capstone = (() => {
           '<div class="actions">'+view.options.map((label,i)=>button(label,'choose-'+i)).join('')+'</div>';
       }
       root.innerHTML='<section class="intro"><span class="over">Texas Hold’em / Capstone</span><h1 tabindex="-1">'+hand.title+'</h1></section>'+
+        CourseProgress.storage.warning()+
         (drill?'<div>':'<div class="grid">'+felt(view,frame?null:state.result,hand.roles))+'<section class="panel decision-panel">'+panel+'</section></div>';
       if (focus) root.querySelector(focus==='review'?'[data-cap-review]':focus==='start'?'h1':'h2')?.focus();
     }
@@ -287,7 +293,7 @@ const Capstone = (() => {
       if (action==='again' && state.result) {
         const seed = freshSeed();
         // Keep the two bet sizes alternating on replays.
-        saved={seed:(seed & ~4) | ((saved.seed ^ 4) & 4),actions:[]};
+        saved={seed:(seed & ~4) | ((saved.seed ^ 4) & 4),actions:[],completedBefore:true};
         review=null;drill=null;save();render('start');return;
       }
       if (action==='review' && state.result) {review=state.history.length-1;render();root.querySelector('[data-cap-review]').focus();return;}
@@ -305,5 +311,5 @@ const Capstone = (() => {
     });
     render();
   }
-  return {mount,status,resume};
+  return {mount,status,resume,completedBefore};
 })();

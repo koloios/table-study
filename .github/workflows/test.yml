@@ -18,3 +18,18 @@ jobs:
         run: npm install --prefix "$RUNNER_TEMP/table-study-tests" --no-save --ignore-scripts playwright-core@1.57.0
       - name: Check learner paths in Chrome
         run: NODE_PATH="$RUNNER_TEMP/table-study-tests/node_modules" node --test tests/browser/*.cjs
+  saved-data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify saved benchmarks and opponent samples
+        run: node --test benchmarks/holdem/test.cjs benchmarks/holdem/opponent/test.mjs benchmarks/holdem/training/test.cjs
+      - name: Check training data and scoring with the standard library
+        working-directory: benchmarks/holdem/training
+        run: python3.12 -B -S -m unittest test_lab.py

@@ -1,0 +1,1457 @@
+{
+  "seed": 13122026,
+  "plan": {
+    "train": 800,
+    "familiar": 200,
+    "novel": 200,
+    "mira": 200
+  },
+  "opportunities": 50,
+  "model": {
+    "rate": 0.2837,
+    "context": [
+      -0.5262548106216336,
+      1.004904198633681,
+      -1.0738002377813607,
+      -1.4816695134080198,
+      -0.016177257859721513,
+      -0.02691158707309382,
+      0.1405825297520892,
+      -0.09291966371346344,
+      0.6166412169406137
+    ],
+    "adaptive": [
+      -0.5857748754690997,
+      1.0357244907560486,
+      -1.0190750310003043,
+      -1.4091598975314397,
+      -0.013160464349858233,
+      -0.023175989387463913,
+      0.13631313818893104,
+      -0.09920864899014378,
+      0.6147535525690255,
+      3.618027290152016,
+      0.5826855285663074
+    ]
+  },
+  "sha256": {
+    "train": "fe950cdcebf126d7f4f77db71ac4d448a01aa7ab2a9b3f777c3efd657001820d",
+    "familiar": "ca91547928dc8c830190d281e7753324eb81c07cbcb2a7765845332ca481e2ae",
+    "novel": "23ebd847fdcc0c3788cbdcb1dff494680218c20f0a5e21c35c071a468a110766",
+    "mira": "f6600d82ae61aae0b3ece2525d1e9a1dde63459cdd49a607dcdfae4cf3fd6136"
+  },
+  "evaluation": {
+    "familiar": {
+      "n": 10000,
+      "actual": 0.2788,
+      "constant": {
+        "brier": 0.201095,
+        "logLoss": 0.591876,
+        "predicted": 0.2837
+      },
+      "frequency": {
+        "brier": 0.191793,
+        "logLoss": 0.567977,
+        "predicted": 0.281737
+      },
+      "public": {
+        "brier": 0.182868,
+        "logLoss": 0.544572,
+        "predicted": 0.282811
+      },
+      "adaptive": {
+        "brier": 0.176256,
+        "logLoss": 0.529375,
+        "predicted": 0.284026
+      },
+      "delta95": [
+        -0.0088,
+        -0.004571
+      ],
+      "byHistory": [
+        {
+          "start": 0,
+          "stop": 1,
+          "n": 200,
+          "actual": 0.255,
+          "constant": {
+            "brier": 0.190799,
+            "logLoss": 0.569833,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.190799,
+            "logLoss": 0.569833,
+            "predicted": 0.2837
+          },
+          "public": {
+            "brier": 0.178093,
+            "logLoss": 0.532041,
+            "predicted": 0.281248
+          },
+          "adaptive": {
+            "brier": 0.17806,
+            "logLoss": 0.532182,
+            "predicted": 0.276608
+          }
+        },
+        {
+          "start": 1,
+          "stop": 10,
+          "n": 1800,
+          "actual": 0.287778,
+          "constant": {
+            "brier": 0.204978,
+            "logLoss": 0.600191,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.201575,
+            "logLoss": 0.591531,
+            "predicted": 0.281934
+          },
+          "public": {
+            "brier": 0.18953,
+            "logLoss": 0.561715,
+            "predicted": 0.287485
+          },
+          "adaptive": {
+            "brier": 0.187444,
+            "logLoss": 0.55738,
+            "predicted": 0.284475
+          }
+        },
+        {
+          "start": 10,
+          "stop": 25,
+          "n": 3000,
+          "actual": 0.279667,
+          "constant": {
+            "brier": 0.201469,
+            "logLoss": 0.592678,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.192815,
+            "logLoss": 0.570173,
+            "predicted": 0.284226
+          },
+          "public": {
+            "brier": 0.181658,
+            "logLoss": 0.541165,
+            "predicted": 0.280777
+          },
+          "adaptive": {
+            "brier": 0.175193,
+            "logLoss": 0.525787,
+            "predicted": 0.283148
+          }
+        },
+        {
+          "start": 25,
+          "stop": 50,
+          "n": 5000,
+          "actual": 0.276,
+          "constant": {
+            "brier": 0.199883,
+            "logLoss": 0.589282,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.187698,
+            "logLoss": 0.558106,
+            "predicted": 0.280094
+          },
+          "public": {
+            "brier": 0.181386,
+            "logLoss": 0.540947,
+            "predicted": 0.282411
+          },
+          "adaptive": {
+            "brier": 0.172794,
+            "logLoss": 0.521333,
+            "predicted": 0.284687
+          }
+        }
+      ],
+      "byBet": [
+        {
+          "ratio": 0.333333,
+          "n": 2545,
+          "actual": 0.188605,
+          "constant": {
+            "brier": 0.162076,
+            "logLoss": 0.508339,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.156713,
+            "logLoss": 0.489021,
+            "predicted": 0.279222
+          },
+          "public": {
+            "brier": 0.14163,
+            "logLoss": 0.445919,
+            "predicted": 0.200486
+          },
+          "adaptive": {
+            "brier": 0.137709,
+            "logLoss": 0.435327,
+            "predicted": 0.200829
+          }
+        },
+        {
+          "ratio": 0.5,
+          "n": 2437,
+          "actual": 0.235946,
+          "constant": {
+            "brier": 0.182556,
+            "logLoss": 0.552185,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.177119,
+            "logLoss": 0.535386,
+            "predicted": 0.280746
+          },
+          "public": {
+            "brier": 0.169008,
+            "logLoss": 0.514457,
+            "predicted": 0.2402
+          },
+          "adaptive": {
+            "brier": 0.164464,
+            "logLoss": 0.504271,
+            "predicted": 0.240814
+          }
+        },
+        {
+          "ratio": 1,
+          "n": 2519,
+          "actual": 0.32235,
+          "constant": {
+            "brier": 0.219934,
+            "logLoss": 0.632211,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.20763,
+            "logLoss": 0.60289,
+            "predicted": 0.280337
+          },
+          "public": {
+            "brier": 0.205099,
+            "logLoss": 0.597379,
+            "predicted": 0.320428
+          },
+          "adaptive": {
+            "brier": 0.196199,
+            "logLoss": 0.576926,
+            "predicted": 0.320838
+          }
+        },
+        {
+          "ratio": 1.5,
+          "n": 2499,
+          "actual": 0.368547,
+          "constant": {
+            "brier": 0.239919,
+            "logLoss": 0.674998,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.225865,
+            "logLoss": 0.644977,
+            "predicted": 0.286676
+          },
+          "public": {
+            "brier": 0.215971,
+            "logLoss": 0.62118,
+            "predicted": 0.370287
+          },
+          "adaptive": {
+            "brier": 0.206911,
+            "logLoss": 0.601703,
+            "predicted": 0.373786
+          }
+        }
+      ],
+      "calibration": [
+        {
+          "from": 0,
+          "n": 1093,
+          "predicted": 0.077246,
+          "actual": 0.075023
+        },
+        {
+          "from": 0.1,
+          "n": 2458,
+          "predicted": 0.147787,
+          "actual": 0.143613
+        },
+        {
+          "from": 0.2,
+          "n": 2114,
+          "predicted": 0.25033,
+          "actual": 0.229896
+        },
+        {
+          "from": 0.3,
+          "n": 1924,
+          "predicted": 0.347163,
+          "actual": 0.337318
+        },
+        {
+          "from": 0.4,
+          "n": 1434,
+          "predicted": 0.446661,
+          "actual": 0.437238
+        },
+        {
+          "from": 0.5,
+          "n": 732,
+          "predicted": 0.540999,
+          "actual": 0.592896
+        },
+        {
+          "from": 0.6,
+          "n": 213,
+          "predicted": 0.637334,
+          "actual": 0.633803
+        },
+        {
+          "from": 0.7,
+          "n": 32,
+          "predicted": 0.723451,
+          "actual": 0.6875
+        }
+      ]
+    },
+    "novel": {
+      "n": 10000,
+      "actual": 0.2368,
+      "constant": {
+        "brier": 0.182925,
+        "logLoss": 0.552976,
+        "predicted": 0.2837
+      },
+      "frequency": {
+        "brier": 0.172538,
+        "logLoss": 0.522921,
+        "predicted": 0.252622
+      },
+      "public": {
+        "brier": 0.173364,
+        "logLoss": 0.52486,
+        "predicted": 0.269803
+      },
+      "adaptive": {
+        "brier": 0.161493,
+        "logLoss": 0.497845,
+        "predicted": 0.256789
+      },
+      "delta95": [
+        -0.013707,
+        -0.010096
+      ],
+      "byHistory": [
+        {
+          "start": 0,
+          "stop": 1,
+          "n": 200,
+          "actual": 0.255,
+          "constant": {
+            "brier": 0.190799,
+            "logLoss": 0.569833,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.190799,
+            "logLoss": 0.569833,
+            "predicted": 0.2837
+          },
+          "public": {
+            "brier": 0.167612,
+            "logLoss": 0.506202,
+            "predicted": 0.276207
+          },
+          "adaptive": {
+            "brier": 0.167161,
+            "logLoss": 0.505201,
+            "predicted": 0.271846
+          }
+        },
+        {
+          "start": 1,
+          "stop": 10,
+          "n": 1800,
+          "actual": 0.232222,
+          "constant": {
+            "brier": 0.180945,
+            "logLoss": 0.548736,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.177721,
+            "logLoss": 0.538882,
+            "predicted": 0.267003
+          },
+          "public": {
+            "brier": 0.170529,
+            "logLoss": 0.516694,
+            "predicted": 0.268046
+          },
+          "adaptive": {
+            "brier": 0.166031,
+            "logLoss": 0.506865,
+            "predicted": 0.260039
+          }
+        },
+        {
+          "start": 10,
+          "stop": 25,
+          "n": 3000,
+          "actual": 0.241333,
+          "constant": {
+            "brier": 0.184886,
+            "logLoss": 0.557175,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.173532,
+            "logLoss": 0.525026,
+            "predicted": 0.252239
+          },
+          "public": {
+            "brier": 0.175706,
+            "logLoss": 0.530755,
+            "predicted": 0.270523
+          },
+          "adaptive": {
+            "brier": 0.164317,
+            "logLoss": 0.504415,
+            "predicted": 0.257512
+          }
+        },
+        {
+          "start": 25,
+          "stop": 50,
+          "n": 5000,
+          "actual": 0.235,
+          "constant": {
+            "brier": 0.182147,
+            "logLoss": 0.551309,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.169346,
+            "logLoss": 0.514037,
+            "predicted": 0.246432
+          },
+          "public": {
+            "brier": 0.173209,
+            "logLoss": 0.525009,
+            "predicted": 0.269747
+          },
+          "adaptive": {
+            "brier": 0.157939,
+            "logLoss": 0.490361,
+            "predicted": 0.254583
+          }
+        }
+      ],
+      "byBet": [
+        {
+          "ratio": 0.333333,
+          "n": 2455,
+          "actual": 0.14501,
+          "constant": {
+            "brier": 0.143217,
+            "logLoss": 0.467962,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.139701,
+            "logLoss": 0.451177,
+            "predicted": 0.253898
+          },
+          "public": {
+            "brier": 0.129847,
+            "logLoss": 0.42638,
+            "predicted": 0.187678
+          },
+          "adaptive": {
+            "brier": 0.12657,
+            "logLoss": 0.419186,
+            "predicted": 0.17557
+          }
+        },
+        {
+          "ratio": 0.5,
+          "n": 2489,
+          "actual": 0.137806,
+          "constant": {
+            "brier": 0.140101,
+            "logLoss": 0.46129,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.138488,
+            "logLoss": 0.450334,
+            "predicted": 0.251374
+          },
+          "public": {
+            "brier": 0.129576,
+            "logLoss": 0.42499,
+            "predicted": 0.225324
+          },
+          "adaptive": {
+            "brier": 0.12717,
+            "logLoss": 0.419421,
+            "predicted": 0.210853
+          }
+        },
+        {
+          "ratio": 1,
+          "n": 2500,
+          "actual": 0.2436,
+          "constant": {
+            "brier": 0.185867,
+            "logLoss": 0.559274,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.174144,
+            "logLoss": 0.526808,
+            "predicted": 0.251993
+          },
+          "public": {
+            "brier": 0.189302,
+            "logLoss": 0.563564,
+            "predicted": 0.309331
+          },
+          "adaptive": {
+            "brier": 0.176872,
+            "logLoss": 0.534911,
+            "predicted": 0.293576
+          }
+        },
+        {
+          "ratio": 1.5,
+          "n": 2556,
+          "actual": 0.41471,
+          "constant": {
+            "brier": 0.259889,
+            "logLoss": 0.717753,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.235666,
+            "logLoss": 0.658713,
+            "predicted": 0.253227
+          },
+          "public": {
+            "brier": 0.242213,
+            "logLoss": 0.678845,
+            "predicted": 0.353332
+          },
+          "adaptive": {
+            "brier": 0.213419,
+            "logLoss": 0.613509,
+            "predicted": 0.343549
+          }
+        }
+      ],
+      "calibration": [
+        {
+          "from": 0,
+          "n": 1299,
+          "predicted": 0.075809,
+          "actual": 0.100077
+        },
+        {
+          "from": 0.1,
+          "n": 2864,
+          "predicted": 0.147643,
+          "actual": 0.122905
+        },
+        {
+          "from": 0.2,
+          "n": 2221,
+          "predicted": 0.247672,
+          "actual": 0.21882
+        },
+        {
+          "from": 0.3,
+          "n": 1904,
+          "predicted": 0.34753,
+          "actual": 0.296744
+        },
+        {
+          "from": 0.4,
+          "n": 1071,
+          "predicted": 0.443412,
+          "actual": 0.393091
+        },
+        {
+          "from": 0.5,
+          "n": 514,
+          "predicted": 0.545066,
+          "actual": 0.634241
+        },
+        {
+          "from": 0.6,
+          "n": 126,
+          "predicted": 0.627201,
+          "actual": 0.698413
+        },
+        {
+          "from": 0.7,
+          "n": 1,
+          "predicted": 0.700795,
+          "actual": 0
+        }
+      ]
+    },
+    "mira": {
+      "n": 10000,
+      "actual": 0.2662,
+      "constant": {
+        "brier": 0.195644,
+        "logLoss": 0.580206,
+        "predicted": 0.2837
+      },
+      "frequency": {
+        "brier": 0.199423,
+        "logLoss": 0.590271,
+        "predicted": 0.270603
+      },
+      "public": {
+        "brier": 0.195308,
+        "logLoss": 0.576227,
+        "predicted": 0.294961
+      },
+      "adaptive": {
+        "brier": 0.195228,
+        "logLoss": 0.577256,
+        "predicted": 0.276798
+      },
+      "delta95": [
+        -0.001022,
+        0.000841
+      ],
+      "byHistory": [
+        {
+          "start": 0,
+          "stop": 1,
+          "n": 200,
+          "actual": 0.23,
+          "constant": {
+            "brier": 0.179984,
+            "logLoss": 0.546678,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.179984,
+            "logLoss": 0.546678,
+            "predicted": 0.2837
+          },
+          "public": {
+            "brier": 0.180769,
+            "logLoss": 0.544217,
+            "predicted": 0.297758
+          },
+          "adaptive": {
+            "brier": 0.178885,
+            "logLoss": 0.540019,
+            "predicted": 0.291879
+          }
+        },
+        {
+          "start": 1,
+          "stop": 10,
+          "n": 1800,
+          "actual": 0.26,
+          "constant": {
+            "brier": 0.192962,
+            "logLoss": 0.574463,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.198111,
+            "logLoss": 0.587189,
+            "predicted": 0.27422
+          },
+          "public": {
+            "brier": 0.197088,
+            "logLoss": 0.58196,
+            "predicted": 0.290818
+          },
+          "adaptive": {
+            "brier": 0.197995,
+            "logLoss": 0.585128,
+            "predicted": 0.278945
+          }
+        },
+        {
+          "start": 10,
+          "stop": 25,
+          "n": 3000,
+          "actual": 0.279333,
+          "constant": {
+            "brier": 0.201325,
+            "logLoss": 0.59237,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.206461,
+            "logLoss": 0.606383,
+            "predicted": 0.268581
+          },
+          "public": {
+            "brier": 0.198594,
+            "logLoss": 0.583463,
+            "predicted": 0.29715
+          },
+          "adaptive": {
+            "brier": 0.199554,
+            "logLoss": 0.58676,
+            "predicted": 0.277657
+          }
+        },
+        {
+          "start": 25,
+          "stop": 50,
+          "n": 5000,
+          "actual": 0.262,
+          "constant": {
+            "brier": 0.193827,
+            "logLoss": 0.576316,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.196449,
+            "logLoss": 0.583458,
+            "predicted": 0.269991
+          },
+          "public": {
+            "brier": 0.193278,
+            "logLoss": 0.571103,
+            "predicted": 0.295028
+          },
+          "adaptive": {
+            "brier": 0.192289,
+            "logLoss": 0.570209,
+            "predicted": 0.274907
+          }
+        }
+      ],
+      "byBet": [
+        {
+          "ratio": 0.333333,
+          "n": 2487,
+          "actual": 0.155207,
+          "constant": {
+            "brier": 0.147628,
+            "logLoss": 0.477406,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.148329,
+            "logLoss": 0.476785,
+            "predicted": 0.270194
+          },
+          "public": {
+            "brier": 0.13766,
+            "logLoss": 0.445762,
+            "predicted": 0.213456
+          },
+          "adaptive": {
+            "brier": 0.135489,
+            "logLoss": 0.441998,
+            "predicted": 0.196141
+          }
+        },
+        {
+          "ratio": 0.5,
+          "n": 2543,
+          "actual": 0.221785,
+          "constant": {
+            "brier": 0.17643,
+            "logLoss": 0.53907,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.178064,
+            "logLoss": 0.542218,
+            "predicted": 0.2704
+          },
+          "public": {
+            "brier": 0.176851,
+            "logLoss": 0.538246,
+            "predicted": 0.252805
+          },
+          "adaptive": {
+            "brier": 0.176569,
+            "logLoss": 0.537699,
+            "predicted": 0.234478
+          }
+        },
+        {
+          "ratio": 1,
+          "n": 2506,
+          "actual": 0.309258,
+          "constant": {
+            "brier": 0.214271,
+            "logLoss": 0.620085,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.218505,
+            "logLoss": 0.63238,
+            "predicted": 0.271221
+          },
+          "public": {
+            "brier": 0.222801,
+            "logLoss": 0.638672,
+            "predicted": 0.334172
+          },
+          "adaptive": {
+            "brier": 0.222049,
+            "logLoss": 0.639192,
+            "predicted": 0.315183
+          }
+        },
+        {
+          "ratio": 1.5,
+          "n": 2464,
+          "actual": 0.380276,
+          "constant": {
+            "brier": 0.244993,
+            "logLoss": 0.685861,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.25363,
+            "logLoss": 0.711584,
+            "predicted": 0.270598
+          },
+          "public": {
+            "brier": 0.244583,
+            "logLoss": 0.683601,
+            "predicted": 0.380857
+          },
+          "adaptive": {
+            "brier": 0.247504,
+            "logLoss": 0.691609,
+            "predicted": 0.362847
+          }
+        }
+      ],
+      "calibration": [
+        {
+          "from": 0,
+          "n": 931,
+          "predicted": 0.080591,
+          "actual": 0.10956
+        },
+        {
+          "from": 0.1,
+          "n": 2274,
+          "predicted": 0.146788,
+          "actual": 0.208883
+        },
+        {
+          "from": 0.2,
+          "n": 2492,
+          "predicted": 0.251898,
+          "actual": 0.272071
+        },
+        {
+          "from": 0.3,
+          "n": 2345,
+          "predicted": 0.347521,
+          "actual": 0.31258
+        },
+        {
+          "from": 0.4,
+          "n": 1463,
+          "predicted": 0.442897,
+          "actual": 0.337662
+        },
+        {
+          "from": 0.5,
+          "n": 465,
+          "predicted": 0.537416,
+          "actual": 0.367742
+        },
+        {
+          "from": 0.6,
+          "n": 30,
+          "predicted": 0.621175,
+          "actual": 0.3
+        }
+      ]
+    },
+    "reluctant": {
+      "n": 5000,
+      "actual": 0.122,
+      "constant": {
+        "brier": 0.133263,
+        "logLoss": 0.44665,
+        "predicted": 0.2837
+      },
+      "frequency": {
+        "brier": 0.112151,
+        "logLoss": 0.385214,
+        "predicted": 0.175442
+      },
+      "public": {
+        "brier": 0.139669,
+        "logLoss": 0.45224,
+        "predicted": 0.261614
+      },
+      "adaptive": {
+        "brier": 0.121796,
+        "logLoss": 0.410556,
+        "predicted": 0.200402
+      },
+      "delta95": [
+        -0.020545,
+        -0.015242
+      ],
+      "byHistory": [
+        {
+          "start": 0,
+          "stop": 1,
+          "n": 100,
+          "actual": 0.14,
+          "constant": {
+            "brier": 0.14105,
+            "logLoss": 0.463322,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.14105,
+            "logLoss": 0.463322,
+            "predicted": 0.2837
+          },
+          "public": {
+            "brier": 0.137097,
+            "logLoss": 0.445636,
+            "predicted": 0.267929
+          },
+          "adaptive": {
+            "brier": 0.135754,
+            "logLoss": 0.442929,
+            "predicted": 0.263947
+          }
+        },
+        {
+          "start": 1,
+          "stop": 10,
+          "n": 900,
+          "actual": 0.122222,
+          "constant": {
+            "brier": 0.133359,
+            "logLoss": 0.446856,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.121575,
+            "logLoss": 0.413306,
+            "predicted": 0.229746
+          },
+          "public": {
+            "brier": 0.13548,
+            "logLoss": 0.438725,
+            "predicted": 0.260448
+          },
+          "adaptive": {
+            "brier": 0.126784,
+            "logLoss": 0.417498,
+            "predicted": 0.229361
+          }
+        },
+        {
+          "start": 10,
+          "stop": 25,
+          "n": 1500,
+          "actual": 0.12,
+          "constant": {
+            "brier": 0.132398,
+            "logLoss": 0.444798,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.110267,
+            "logLoss": 0.380798,
+            "predicted": 0.176194
+          },
+          "public": {
+            "brier": 0.139332,
+            "logLoss": 0.452826,
+            "predicted": 0.259065
+          },
+          "adaptive": {
+            "brier": 0.12189,
+            "logLoss": 0.412545,
+            "predicted": 0.199592
+          }
+        },
+        {
+          "start": 25,
+          "stop": 50,
+          "n": 2500,
+          "actual": 0.1224,
+          "constant": {
+            "brier": 0.133436,
+            "logLoss": 0.447021,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.108733,
+            "logLoss": 0.374627,
+            "predicted": 0.151111
+          },
+          "public": {
+            "brier": 0.141483,
+            "logLoss": 0.457019,
+            "predicted": 0.26331
+          },
+          "adaptive": {
+            "brier": 0.119385,
+            "logLoss": 0.405568,
+            "predicted": 0.187921
+          }
+        }
+      ],
+      "byBet": [
+        {
+          "ratio": 0.333333,
+          "n": 1227,
+          "actual": 0.121434,
+          "constant": {
+            "brier": 0.133018,
+            "logLoss": 0.446127,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.110966,
+            "logLoss": 0.380753,
+            "predicted": 0.176661
+          },
+          "public": {
+            "brier": 0.12043,
+            "logLoss": 0.407598,
+            "predicted": 0.180198
+          },
+          "adaptive": {
+            "brier": 0.112275,
+            "logLoss": 0.389949,
+            "predicted": 0.134324
+          }
+        },
+        {
+          "ratio": 0.5,
+          "n": 1235,
+          "actual": 0.119028,
+          "constant": {
+            "brier": 0.131977,
+            "logLoss": 0.443898,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.110403,
+            "logLoss": 0.381663,
+            "predicted": 0.172808
+          },
+          "public": {
+            "brier": 0.122642,
+            "logLoss": 0.410949,
+            "predicted": 0.217307
+          },
+          "adaptive": {
+            "brier": 0.111313,
+            "logLoss": 0.382648,
+            "predicted": 0.162636
+          }
+        },
+        {
+          "ratio": 1,
+          "n": 1273,
+          "actual": 0.126473,
+          "constant": {
+            "brier": 0.135198,
+            "logLoss": 0.450793,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.115249,
+            "logLoss": 0.393287,
+            "predicted": 0.176093
+          },
+          "public": {
+            "brier": 0.151991,
+            "logLoss": 0.481636,
+            "predicted": 0.300873
+          },
+          "adaptive": {
+            "brier": 0.129479,
+            "logLoss": 0.429854,
+            "predicted": 0.232902
+          }
+        },
+        {
+          "ratio": 1.5,
+          "n": 1265,
+          "actual": 0.120949,
+          "constant": {
+            "brier": 0.132808,
+            "logLoss": 0.445677,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.11189,
+            "logLoss": 0.384885,
+            "predicted": 0.176176
+          },
+          "public": {
+            "brier": 0.162556,
+            "logLoss": 0.506273,
+            "predicted": 0.344331
+          },
+          "adaptive": {
+            "brier": 0.133533,
+            "logLoss": 0.43837,
+            "predicted": 0.26866
+          }
+        }
+      ],
+      "calibration": [
+        {
+          "from": 0,
+          "n": 1086,
+          "predicted": 0.073837,
+          "actual": 0.111418
+        },
+        {
+          "from": 0.1,
+          "n": 1690,
+          "predicted": 0.146946,
+          "actual": 0.110059
+        },
+        {
+          "from": 0.2,
+          "n": 1203,
+          "predicted": 0.244228,
+          "actual": 0.118869
+        },
+        {
+          "from": 0.3,
+          "n": 746,
+          "predicted": 0.344077,
+          "actual": 0.151475
+        },
+        {
+          "from": 0.4,
+          "n": 239,
+          "predicted": 0.435905,
+          "actual": 0.171548
+        },
+        {
+          "from": 0.5,
+          "n": 36,
+          "predicted": 0.52266,
+          "actual": 0.166667
+        }
+      ]
+    },
+    "overbet-sensitive": {
+      "n": 5000,
+      "actual": 0.3516,
+      "constant": {
+        "brier": 0.232588,
+        "logLoss": 0.659302,
+        "predicted": 0.2837
+      },
+      "frequency": {
+        "brier": 0.232926,
+        "logLoss": 0.660628,
+        "predicted": 0.329802
+      },
+      "public": {
+        "brier": 0.207059,
+        "logLoss": 0.59748,
+        "predicted": 0.277992
+      },
+      "adaptive": {
+        "brier": 0.201191,
+        "logLoss": 0.585134,
+        "predicted": 0.313176
+      },
+      "delta95": [
+        -0.007923,
+        -0.003925
+      ],
+      "byHistory": [
+        {
+          "start": 0,
+          "stop": 1,
+          "n": 100,
+          "actual": 0.37,
+          "constant": {
+            "brier": 0.240548,
+            "logLoss": 0.676343,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.240548,
+            "logLoss": 0.676343,
+            "predicted": 0.2837
+          },
+          "public": {
+            "brier": 0.198126,
+            "logLoss": 0.566767,
+            "predicted": 0.284485
+          },
+          "adaptive": {
+            "brier": 0.198569,
+            "logLoss": 0.567473,
+            "predicted": 0.279745
+          }
+        },
+        {
+          "start": 1,
+          "stop": 10,
+          "n": 900,
+          "actual": 0.342222,
+          "constant": {
+            "brier": 0.228531,
+            "logLoss": 0.650616,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.233867,
+            "logLoss": 0.664458,
+            "predicted": 0.30426
+          },
+          "public": {
+            "brier": 0.205579,
+            "logLoss": 0.594664,
+            "predicted": 0.275645
+          },
+          "adaptive": {
+            "brier": 0.205279,
+            "logLoss": 0.596232,
+            "predicted": 0.290717
+          }
+        },
+        {
+          "start": 10,
+          "stop": 25,
+          "n": 1500,
+          "actual": 0.362667,
+          "constant": {
+            "brier": 0.237375,
+            "logLoss": 0.669551,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.236797,
+            "logLoss": 0.669253,
+            "predicted": 0.328284
+          },
+          "public": {
+            "brier": 0.212081,
+            "logLoss": 0.608683,
+            "predicted": 0.281981
+          },
+          "adaptive": {
+            "brier": 0.206744,
+            "logLoss": 0.596285,
+            "predicted": 0.315431
+          }
+        },
+        {
+          "start": 25,
+          "stop": 50,
+          "n": 2500,
+          "actual": 0.3476,
+          "constant": {
+            "brier": 0.230857,
+            "logLoss": 0.655597,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.22996,
+            "logLoss": 0.653446,
+            "predicted": 0.341753
+          },
+          "public": {
+            "brier": 0.204935,
+            "logLoss": 0.593,
+            "predicted": 0.276183
+          },
+          "adaptive": {
+            "brier": 0.196493,
+            "logLoss": 0.575154,
+            "predicted": 0.321245
+          }
+        }
+      ],
+      "byBet": [
+        {
+          "ratio": 0.333333,
+          "n": 1228,
+          "actual": 0.168567,
+          "constant": {
+            "brier": 0.153408,
+            "logLoss": 0.48978,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.168414,
+            "logLoss": 0.521544,
+            "predicted": 0.331072
+          },
+          "public": {
+            "brier": 0.139256,
+            "logLoss": 0.445147,
+            "predicted": 0.195152
+          },
+          "adaptive": {
+            "brier": 0.140853,
+            "logLoss": 0.4484,
+            "predicted": 0.216782
+          }
+        },
+        {
+          "ratio": 0.5,
+          "n": 1254,
+          "actual": 0.1563,
+          "constant": {
+            "brier": 0.148101,
+            "logLoss": 0.478418,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.166147,
+            "logLoss": 0.517966,
+            "predicted": 0.32875
+          },
+          "public": {
+            "brier": 0.136405,
+            "logLoss": 0.438819,
+            "predicted": 0.23322
+          },
+          "adaptive": {
+            "brier": 0.142787,
+            "logLoss": 0.455637,
+            "predicted": 0.25834
+          }
+        },
+        {
+          "ratio": 1,
+          "n": 1227,
+          "actual": 0.365118,
+          "constant": {
+            "brier": 0.238436,
+            "logLoss": 0.671822,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.235246,
+            "logLoss": 0.665335,
+            "predicted": 0.330739
+          },
+          "public": {
+            "brier": 0.228013,
+            "logLoss": 0.648564,
+            "predicted": 0.318105
+          },
+          "adaptive": {
+            "brier": 0.226042,
+            "logLoss": 0.643907,
+            "predicted": 0.356525
+          }
+        },
+        {
+          "ratio": 1.5,
+          "n": 1291,
+          "actual": 0.702556,
+          "constant": {
+            "brier": 0.384411,
+            "logLoss": 0.984351,
+            "predicted": 0.2837
+          },
+          "frequency": {
+            "brier": 0.35695,
+            "logLoss": 0.927026,
+            "predicted": 0.328726
+          },
+          "public": {
+            "brier": 0.320265,
+            "logLoss": 0.847941,
+            "predicted": 0.362153
+          },
+          "adaptive": {
+            "brier": 0.291696,
+            "logLoss": 0.78512,
+            "predicted": 0.41693
+          }
+        }
+      ],
+      "calibration": [
+        {
+          "from": 0,
+          "n": 213,
+          "predicted": 0.08586,
+          "actual": 0.042254
+        },
+        {
+          "from": 0.1,
+          "n": 1174,
+          "predicted": 0.148648,
+          "actual": 0.141397
+        },
+        {
+          "from": 0.2,
+          "n": 1018,
+          "predicted": 0.251743,
+          "actual": 0.336935
+        },
+        {
+          "from": 0.3,
+          "n": 1158,
+          "predicted": 0.349754,
+          "actual": 0.390328
+        },
+        {
+          "from": 0.4,
+          "n": 832,
+          "predicted": 0.445568,
+          "actual": 0.456731
+        },
+        {
+          "from": 0.5,
+          "n": 478,
+          "predicted": 0.546753,
+          "actual": 0.669456
+        },
+        {
+          "from": 0.6,
+          "n": 126,
+          "predicted": 0.627201,
+          "actual": 0.698413
+        },
+        {
+          "from": 0.7,
+          "n": 1,
+          "predicted": 0.700795,
+          "actual": 0
+        }
+      ]
+    }
+  }
+}

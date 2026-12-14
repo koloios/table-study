@@ -58,7 +58,8 @@ const Intermediate = (() => {
   function progressKey(page,version=2) { return 'table-study.intermediate.'+page+'.v'+version; }
   function status(page) {
     let record;
-    try { record=JSON.parse(localStorage.getItem(progressKey(page)) ?? localStorage.getItem(progressKey(page,1))); } catch {}
+    const storage=CourseProgress.storage;
+    try { record=JSON.parse(storage.getItem(progressKey(page)) ?? storage.getItem(progressKey(page,1))); } catch {}
     const saved={stage:[0,1,2].includes(record?.stage) ? record.stage : 0, clean:record?.clean !== false,
       attempt:Number.isSafeInteger(record?.attempt) && record.attempt>=0 ? record.attempt : 0};
     if (saved.stage<2) {
@@ -252,31 +253,28 @@ const Intermediate = (() => {
       return;
     }
     let record = status(page);
-    let persistent = true, renderVersion = 0;
+    let renderVersion = 0;
     const saveKey = progressKey(page);
     function save() {
-      if (!persistent) return;
-      try { localStorage.setItem(saveKey,JSON.stringify(record)); } catch { persistent=false; }
+      CourseProgress.storage.setItem(saveKey,JSON.stringify(record));
     }
     function guardProgress(action, hint=false) {
       const version = renderVersion;
       function apply() {
         if (version!==renderVersion || root.isConnected===false) return;
-        if (persistent) {
-          const latest = status(page);
-          if (latest.stage!==record.stage || latest.attempt!==record.attempt) {
-            record=latest;
-            render();
-            return;
-          }
-          if (latest.step!==record.step || latest.turn!==record.turn || latest.size!==record.size) {
-            record=latest;
-            if (hint) action();
-            render();
-            return;
-          }
-          record.clean=record.clean && latest.clean;
+        const latest = status(page);
+        if (latest.stage!==record.stage || latest.attempt!==record.attempt) {
+          record=latest;
+          render();
+          return;
         }
+        if (latest.step!==record.step || latest.turn!==record.turn || latest.size!==record.size) {
+          record=latest;
+          if (hint) action();
+          render();
+          return;
+        }
+        record.clean=record.clean && latest.clean;
         action();
       }
       if (typeof CourseProgress!=='undefined' && CourseProgress.withLock) return CourseProgress.withLock(saveKey,apply);
@@ -295,7 +293,7 @@ const Intermediate = (() => {
       const offset=((record.attempt || 0)+index)%3;
       const task = findingBlocker?blockerExercise(deal,offset):page==='ranges'?rangeExercise(deal,guided):streetExercise(deal,guided);
       const flopLink=page==='streets'?'<p><a href="#flop-odds">Revisit flop draw probabilities</a></p>':'';
-      const intro='<section class="intro"><a href="#intermediate">Intermediate Hold’em</a><h1>'+titles[page]+'</h1>'+flopLink+'</section>';
+      const intro='<section class="intro"><a href="#intermediate">Intermediate Hold’em</a><h1>'+titles[page]+'</h1>'+flopLink+'</section>'+CourseProgress.storage.warning();
       if (record.stage===2) {
         root.innerHTML=intro+'<section class="paper"><h2>Lesson complete</h2><p>'+
           (record.clean?'You completed the independent hand on your first attempt without a hint.':'You completed the independent hand with practice.')+

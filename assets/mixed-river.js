@@ -242,5 +242,6 @@ const MixedRiver = (() => {
     }
     render();
   }
-  return {mount,status};
+  const completedBefore=()=>load().run>0;
+  return {mount,completedBefore,status};
 })();

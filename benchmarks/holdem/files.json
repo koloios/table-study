@@ -1,0 +1,43 @@
+{
+  "weights": {
+    "l": {
+      "repo": "wexare/laya-onnx",
+      "revision": "2ac71766852466d7c50cd7d36171bd47c776b00a",
+      "files": {
+        "LICENSE": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
+        "README.md": "1ef6f2cdf0b09fbb57a1e1500932a7f426687db8345cd93b969199bf0ff71123",
+        "laya_fp16.onnx": "b2125c7a1044e78807ee718ff4e65c9892b6b55aeeeee64f31fffffd76871b0a",
+        "rl_agent_config.json": "ae287b56bbcf5f8c4f4541ae9dfd00c914c4c48b940b8398c3058af37ba92bbd",
+        "tokenizer/tokenizer.json": "6c8aaa9a542084f2457eab775d4eeb51f92a70c0fd9de28d5edb0ddec3c08d30",
+        "tokenizer/tokenizer_config.json": "50044de60daaa73df97d262e15a40d4faf0160e7d742df64b377877a1320dd12"
+      }
+    },
+    "d": {
+      "repo": "onnx-community/d1-omni-600M-ONNX",
+      "revision": "4ebc1b97bf1477485371c79d1cf8d5e4e8eebfa0",
+      "files": {
+        "LICENSE": "9953509cbd8c1c6ce7b06ddf74fcc204a892692316201dd8f7400a84790d4120",
+        "README.md": "4ecaa798f4f706eb62accf391ad062b7d96a6884ee0992c007a53b556f3c6e62",
+        "config.json": "6402e50bd64e2d51c5f8dead2067d7873f30ec850f0cf1e732e4264b1576d313",
+        "onnx/model_quantized.onnx": "e7b2d045b2efcdc38b9595aa5f00ec2c08098f997f136837c97ecad129834d74",
+        "onnx/model_quantized.onnx_data": "9b84acb248daac2299df481240f5e6d2cd2f763aa1b8ccf73e7200848fab60da",
+        "tokenizer.json": "1efc3a6609abf6b63b1f47188d139f3b59973a6a434dffe970a7261a51ed2711",
+        "tokenizer_config.json": "03efc74b752b899b6292ff7e607738be59e6f206fec9aca32bbc05e9184090fc"
+      }
+    }
+  },
+  "dependencies": {
+    "ort": {
+      "url": "https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-1.30.0.tgz",
+      "integrity": "sha512-q0y+JrrtukXSzsBWEMccVfqX25LRmosXHF+CaRJmg8pZClzcV7svNc4rKY3jL02Vb7QmRMDs1SigqR4CXAfKYQ=="
+    },
+    "tok": {
+      "url": "https://registry.npmjs.org/@huggingface/tokenizers/-/tokenizers-0.2.0.tgz",
+      "integrity": "sha512-LidMHe1FpcSYH4vcSjXooda34pC0M8m1gmDOv7SQi6Iv+ib1zX7J3sHBCC9/3FPCkn2k1b55FneVqMRxrr99pg=="
+    },
+    "laya-web": {
+      "url": "https://registry.npmjs.org/@wexare/laya-web/-/laya-web-0.1.1.tgz",
+      "integrity": "sha512-0gliELDNRWTgCJKEJPnZkJnJZ9vbCGQFBHJWT30o+9cpTsicH4H0w9m0EKrOtUltfiWa4NiX85Ab7o7LTkrN1A=="
+    }
+  }
+}

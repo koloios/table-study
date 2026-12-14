@@ -232,29 +232,48 @@ function createHeadsUpEngine(poker) {
   // Transparent practice policy: approximate showdown equity against a random hand, then
   // price calls and size a polarized bet. Its simple continuing-range model is a teaching
   // heuristic; real ranges depend on prior actions and future betting.
-  function chooseAction(view, rng = Math.random) {
+  // Same information and sample budget for each seat. The call multiplier
+  // changes the share demanded for a call. Value and bluff scale the two
+  // tails of the betting rule independently of the intended pot fraction.
+  const profiles = {
+    mira: {name:'Mira', style:'All-rounder', call:1, size:0.5, value:1, bluff:1,
+      read:'Usually bets half the pot. Sometimes bluffs with a weak hand.'},
+    ivo: {name:'Ivo', style:'Selective', call:1.4, size:0.5, value:0.7, bluff:0.3,
+      read:'Needs more strength to call. Bets a narrow range and rarely bluffs.'},
+    sol: {name:'Sol', style:'Frequent caller', call:0.6, size:1/3, value:0.55, bluff:0.2,
+      read:'Calls with weaker hands, prefers small bets and rarely raises.'},
+    nia: {name:'Nia', style:'Aggressive', call:0.95, size:0.75, value:1.35, bluff:1.6,
+      read:'Bets and raises more often. Look for larger bets and more bluffs.'}
+  };
+  const policySamples = 96;
+  function callThreshold(profile, cost, finalPot) {
+    return Math.min(0.5, profiles[profile].call * cost / finalPot);
+  }
+  function chooseAction(view, rng = Math.random, profile = 'mira') {
     if (view.actor !== view.seat) throw new Error('It is not this seat’s turn.');
+    if (!Object.hasOwn(profiles, profile)) throw new RangeError('Unknown opponent.');
+    const style = profiles[profile];
     const {toCall, minRaiseTo, maxRaiseTo} = view.legal;
     const potAfterCall = view.legal.potIfCalled;
-    const {equity: share} = equity(view, {samples: 96, rng});
-    if (toCall && share < toCall / potAfterCall) return {type: 'fold'};
+    const {equity: share} = equity(view, {samples: policySamples, rng});
+    if (toCall && share < callThreshold(profile, toCall, potAfterCall)) return {type: 'fold'};
     if (minRaiseTo !== null) {
       const matched = view.committed[view.seat] + toCall;
-      const to = Math.min(maxRaiseTo, Math.max(minRaiseTo, matched + Math.round(potAfterCall / 2)));
+      const to = Math.min(maxRaiseTo, Math.max(minRaiseTo, matched + Math.round(potAfterCall * style.size)));
       const extra = Math.min(to - matched, view.stacks[1 - view.seat]);
       const defendFraction = potAfterCall / (potAfterCall + extra);
       // If opponents continue with their strongest defendFraction of hands, a hand near
       // the top half of that continuing range can value bet. Low hands supply some bluffs.
       const valueFraction = defendFraction / 2;
       const bluffToValue = extra / (potAfterCall + extra);
-      if (share > 1 - valueFraction || (!toCall && share < valueFraction * bluffToValue)) {
+      if (share > 1 - style.value * valueFraction || (!toCall && share < style.bluff * valueFraction * bluffToValue)) {
         return {type: 'raise', to};
       }
     }
     return {type: toCall ? 'call' : 'check'};
   }
 
-  return {create, equity, riverEquity, riverRangeComparison, chooseAction};
+  return {create, equity, riverEquity, riverRangeComparison, chooseAction, profiles, callThreshold, policySamples};
 }
 
 const HeadsUp = typeof Poker !== 'undefined' ? createHeadsUpEngine(Poker) : null;

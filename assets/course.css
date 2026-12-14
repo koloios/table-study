@@ -731,6 +731,12 @@ button.seat.me { color: var(--ink); }
 .bridge-situation p { font-size:1.1rem; line-height:1.65; }
 .bridge-reference { margin-top:18px; }
 .bridge-reference section { margin-top:18px; }
+.doubled-scores { width:100%; max-width:30rem; margin:20px 0 12px; border-collapse:collapse; font-variant-numeric:tabular-nums; text-align:center; }
+.doubled-scores caption { text-align:left; font-weight:650; }
+.doubled-scores th, .doubled-scores td { padding:8px 2px; border-bottom:1px solid currentColor; }
+.doubled-scores thead { font-size:.875rem; }
+.doubled-scores tbody th { font-weight:500; }
+.felt .doubled-scores caption { color:var(--lime); }
 .bridge-evidence { list-style:none; padding:0; max-width:38em; }
 .bridge-evidence li { display:flex; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); padding:8px 0; }
 .bridge-compass { display:grid; grid-template: auto auto auto / minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); gap:6px; border:1px solid #789884; border-radius:32%; margin:20px 0; padding:10px; }

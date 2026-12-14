@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When does Mira fold? · Table Study</title>
+<style>
+:root{--paper:#f5f6ef;--ink:#19362d;--line:#ccd7ca;--muted:#516a5d;--felt:#174936;--lime:#e1f49b;--amber:#ffc77b;--light:#fbfcf7;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--paper);color:var(--ink)}
+*{box-sizing:border-box}
+body{margin:auto;padding:0 28px 40px;max-width:1144px}
+header,.brand,.row,.data-key,.legend,.key{display:flex;align-items:center;gap:10px}
+header,.row{justify-content:space-between}
+header{height:76px;border-bottom:1px solid var(--line)}
+.brand{font-size:21px;font-weight:700;letter-spacing:-.045em}
+.mark{display:grid;place-items:center;background:var(--felt);color:var(--lime);width:30px;height:35px;border-radius:5px;transform:rotate(-8deg);font:24px Georgia}
+.over{font-size:11px;text-transform:uppercase;font-weight:700;letter-spacing:.12em;color:var(--muted)}
+h1,h2,.big{font-family:"Iowan Old Style",Baskerville,Georgia,serif;font-weight:400;line-height:1.08;letter-spacing:-.044em;margin:0}
+h1{font-size:clamp(44px,6vw,72px);margin:32px 0 10px}
+h2{font-size:30px}
+p{margin:0}
+.lead{color:var(--muted);max-width:750px;font-size:18px;margin-bottom:26px}
+.study{display:grid;grid-template-columns: minmax(280px, 0.86fr) minmax(380px,1.24fr);border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--light)}
+.controls,.result{padding:clamp(20px,3vw,36px)}
+.controls{display:grid;gap:24px}
+fieldset{border:0;padding:0;min-width:0;margin:0}
+legend{font-weight:650;font-size:15px;padding:0;margin-bottom:10px}
+.choices{display:grid;gap:6px}
+label{cursor:pointer;position:relative}
+input{position:absolute;opacity:0}
+label span{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:9px;padding:10px 13px;font-size:15px}
+.turn span:before{content:'';height:12px;width:12px;border-radius:50%;border:1px solid #92a79b;background:white;flex:none}
+input:focus-visible+span,summary:focus-visible{outline:3px solid #ad630e;outline-offset:2px}
+input:checked+span{color:var(--felt);border-color:var(--felt);background:#eef5e5;font-weight:600}
+input:checked+span:before{background:var(--felt);box-shadow:inset 0 0 0 3px #fff;border-color:var(--felt)}
+.size{grid-template-columns:repeat(4,1fr)}
+.size span{justify-content:center;font-size:18px;padding-inline:4px}
+.size input:checked+span{color:var(--lime);background:var(--felt)}
+.hint{font-size:14px;color:var(--muted);margin-top:10px}
+.chips{height:24px;width:24px;border-radius:50%;border:3px dashed #fafbe7;outline:1px solid #447453;display:inline-block;background:#538460;box-shadow:0 3px 0 #235238,0 5px 0 #709378;flex:none}
+.pot{margin-top:auto;padding-top:18px;border-top:1px solid var(--line);align-self:end;font-size:15px;justify-content:flex-start;gap:15px}
+.result{background:var(--felt);color:#fafcf3;display:flex;flex-direction:column;justify-content:space-between;gap:20px}
+.result .over{color:#d4e6d8}
+.result .big{font-size:clamp(53px,6.2vw,78px);color:var(--lime);font-variant-numeric:lining-nums tabular-nums}
+.result .measure{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline}
+.measure span{font-size:17px}
+.chart{padding:12px 0 6px}
+.track{background:#3a6553;border-radius:3px;height:11px;margin:6px 0 17px;position:relative}
+.track .fill{position:absolute;inset:0 auto 0 0;background:var(--lime);border-radius:3px;transition:width .24s ease}
+#actual{background:#fff}
+#need{background:var(--amber)}
+.chart .row{font-size:14px;line-height:1.3}
+.row strong{font-variant-numeric:tabular-nums}
+#takeaway{font-size:16px;border-top:1px solid #4c725e;padding-top:18px;color:#edf4e9}
+.explain{display:grid;grid-template-columns:1fr 1fr;gap:44px;margin:30px 0}
+.explain p{font-size:15px;color:var(--muted);margin-top:10px}
+.formula{font-size:18px;font-weight:600;color:var(--ink);display:block;margin-top:9px;font-variant-numeric:tabular-nums}
+details{border-block:1px solid var(--line);padding:15px 0;color:var(--muted);font-size:14px}
+summary{font-weight:600;color:var(--ink);cursor:pointer}
+details p{max-width:810px;margin-top:10px}
+@media(max-width:760px){body{padding:0 16px 28px}header{height:62px}.study,.explain{grid-template-columns:1fr}.explain{gap:22px}.lead{font-size:16px}.controls,.result{gap:17px}.result{padding-top:26px}.over{font-size:10px}.turn span{font-size:14px}.brand{font-size:19px}.pot{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.track .fill{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true">♠</span>Table Study</div><span class="over">Research preview</span></header>
+<main>
+<h1>When does Mira fold?</h1>
+<p class="lead">You’re heads-up with Mira, the practice bot. There are 12 chips in the pot after the flop. Change how you play the last two rounds and see how often Mira folds on the river.</p>
+<section class="study" aria-label="Explore the experiment">
+<form class="controls">
+<fieldset><legend>1 &nbsp; What happened on the turn?</legend>
+<div class="choices turn">
+<label><input type="radio" name="turn" value="0"><span>We both checked</span></label>
+<label><input type="radio" name="turn" value="6" checked><span>I bet 6 chips and Mira called</span></label>
+<label><input type="radio" name="turn" value="12"><span>I bet 12 chips and Mira called</span></label>
+</div></fieldset>
+<fieldset><legend>2 &nbsp; How much do you bet on the river?</legend>
+<div class="choices size">
+<label><input type="radio" name="size" value="0"><span>⅓ pot</span></label>
+<label><input type="radio" name="size" value="1" checked><span>½ pot</span></label>
+<label><input type="radio" name="size" value="2"><span>Pot</span></label>
+<label><input type="radio" name="size" value="3"><span>1½ pot</span></label>
+</div>
+<p class="hint">Mira can fold, call or raise.</p></fieldset>
+<div class="row pot"><span class="chips" aria-hidden="true"></span><span id="chips"></span></div>
+</form>
+<div class="result" aria-live="polite" aria-atomic="true">
+<div><div class="over">Estimated fold rate</div>
+<div class="measure"><strong class="big" id="estimate"></strong><span id="plain"></span></div></div>
+<div class="chart">
+<div class="row"><span>Forecast from past hands</span><strong id="forecastPct"></strong></div><div class="track"><div class="fill" id="forecast"></div></div>
+<div class="row"><span>Observed on new hands</span><strong id="actualPct"></strong></div><div class="track"><div class="fill" id="actual"></div></div>
+<div class="row"><span>Folds needed for a pure bluff</span><strong id="needPct"></strong></div><div class="track"><div class="fill" id="need"></div></div>
+</div>
+<p id="takeaway"></p>
+</div>
+</section>
+<section class="explain">
+<div><h2>Where the estimate comes from</h2>
+<p id="formulaIntro"></p><span class="formula" id="formula"></span>
+<p id="test"></p></div>
+<div><h2>What the bluff needs</h2>
+<p id="math"></p><span class="formula" id="bluff"></span>
+<p>A hand that can win at showdown needs a different calculation. This example assumes a loss whenever Mira continues.</p></div>
+</section>
+<details><summary>How we tested this, and what the numbers mean</summary>
+<p>Each deal started with 100 chips per seat and blinds of 1 and 2. Mira opened to 6 on the button. You called and both checked the flop. When you bet the turn, the experiment only kept hands where Mira called. That can leave Mira with stronger hands on the river.</p>
+<p>The estimate groups 10,000 simulated bets into 12 situations by turn action and river size. We tested it on 5,000 different deals. We add half a fold and half a continuation to each group to avoid predicting certainty from a small sample.</p>
+<p>All bars use a 0–100% scale. These averages cover many boards. They describe this simulated opponent under a fixed opening sequence. They cannot tell you whether a specific hand or a human opponent will fold.</p>
+</details>
+</main>
+<script id="measurements" type="application/json">DATA_BLOCK</script>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const data=JSON.parse(byId('measurements').textContent);
+const pct=x=>(x*100).toFixed(1)+'%';
+const form=document.querySelector('form');
+function render(){
+  const f=new FormData(form);
+  const turn=Number(f.get('turn')),ratio=[1/3,0.5,1,1.5][Number(f.get('size'))];
+  const pot=12+turn*2,bet=pot*ratio;
+  const group=turn+'/'+ratio,seen=data.groups[group],held=data.cells.find(c=>c.label===group);
+  const forecast=(seen.folds+0.5)/(seen.n+1),actual=held.folds/held.n,need=bet/(pot+bet);
+  byId('chips').textContent='Pot '+pot+' chips   ·   Your bet '+bet+' chips';
+  byId('estimate').textContent=pct(forecast);
+  byId('plain').textContent='About '+Math.round(forecast*100)+' folds in 100 bets';
+  for(const [name,x] of Object.entries({forecast,actual,need})){
+    byId(name).style.width=(100*x)+'%';
+    byId(name+'Pct').textContent=pct(x);
+  }
+  const gap=Math.abs(need-forecast)*100;
+  byId('takeaway').textContent='The estimated fold rate is '+gap.toFixed(1)+' percentage points '+(forecast<need?'below':'above')+' the break-even point for a pure bluff.';
+  byId('formulaIntro').textContent='Mira folded '+seen.folds+' times in '+seen.n.toLocaleString('en-US')+' similar situations. A small adjustment keeps the estimate away from absolute certainty.';
+  byId('formula').textContent='('+seen.folds+' + 0.5) ÷ ('+seen.n+' + 1) = '+pct(forecast);
+  byId('test').textContent='On fresh deals, Mira folded '+held.folds+' times out of '+held.n+' ('+pct(actual)+').';
+  byId('math').textContent='You risk '+bet+' chips to win the '+pot+' already in the pot. To break even, divide what you risk by the sum of the risk and reward.';
+  byId('bluff').textContent=bet+' ÷ ('+bet+' + '+pot+') = '+pct(need);
+}
+form.addEventListener('change',render);
+render();
+</script>
+</body>
+</html>

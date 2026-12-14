@@ -9,7 +9,7 @@ const box=vm.createContext({
   document:{}, FormData:class { constructor(target){return target;} },
   localStorage:{getItem:k=>records.get(k)??null,setItem:(k,v)=>records.set(k,v)}
 });
-for(const file of ['poker','card-notes','intermediate']){
+for(const file of ['poker','card-notes','progress','intermediate']){
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets',file+'.js'),'utf8'),box);
 }
 const I=vm.runInContext('Intermediate',box);

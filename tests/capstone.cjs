@@ -12,7 +12,7 @@ const box = vm.createContext({
     setItem:(key,v)=>storage.set(key,v)
   }
 });
-for (const name of ['poker','card-notes','big-blind','capstone']) {
+for (const name of ['poker','card-notes','progress','big-blind','capstone']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets',name+'.js'),'utf8'),box);
 }
 const cap = vm.runInContext('Capstone',box);
@@ -93,6 +93,7 @@ assert.doesNotMatch(route.root.innerHTML,/Mira’s actual cards|Mira’s cards|T
 route.click('result');
 assert.equal(route.root.innerHTML,finish);
 route.click('again');
+assert(cap.completedBefore('button'));
 assert.match(route.root.innerHTML,/Who is first to act/);
 assert.match(route.root.innerHTML,/<h1 tabindex="-1"/);
 assert.equal(route.focus.at(-1),'h1');

@@ -2,43 +2,54 @@
 (() => {
   const app=document.querySelector('#app');
   // A cached entry page can still request the pre-release script URLs.
-  if(typeof Probability==='undefined' || typeof CardNotes==='undefined' || typeof CardNotes.name!=='function' || typeof Course==='undefined' || typeof Course.riverHand!=='function' || typeof Strategy==='undefined' || typeof Capstone==='undefined' || typeof BigBlindHand==='undefined' || typeof Assessment==='undefined' || typeof ValueBetting==='undefined' || typeof MixedRiver==='undefined' || typeof RiverRead==='undefined' || typeof BridgeCourse==='undefined' || typeof BridgeBoard==='undefined' || typeof BridgeLabs==='undefined' || typeof BridgeWorkshop==='undefined' || typeof BridgeWorkshop.slip!=='function' || typeof BridgeWorkshop.auctionGrid!=='function' || typeof BridgeBidding==='undefined' || typeof BridgeBoard.readAuction!=='function' || typeof BridgeBoard.scoreSheet!=='function' || !Course.units.some(u=>u.id==='flop-odds')){
+  if(typeof CourseProgress==='undefined' || !CourseProgress.storage || typeof HandCheck==='undefined' || HandCheck.version!==2 || typeof SkillReview==='undefined' || typeof SkillReview.tableAnswer!=='function' || !SkillReview.training || !SkillReview.nextTraining || !SkillReview.dashboard || typeof MultiStreet==='undefined' || typeof DrawPractice==='undefined' || typeof AdaptivePractice==='undefined' || typeof OpponentLessons==='undefined' || typeof BoardSamples==='undefined' || typeof RiverForecast==='undefined' || typeof Probability==='undefined' || typeof CardNotes==='undefined' || typeof CardNotes.name!=='function' || typeof Course==='undefined' || Course.checkpointVersion!==2 || typeof Practice==='undefined' || !Practice.skills?.streak || typeof Course.riverHand!=='function' || typeof Strategy==='undefined' || typeof Capstone==='undefined' || typeof BigBlindHand==='undefined' || typeof Assessment==='undefined' || typeof ValueBetting==='undefined' || typeof MixedRiver==='undefined' || typeof RiverRead==='undefined' || typeof BridgeCourse==='undefined' || typeof BridgeBoard==='undefined' || typeof BridgeLabs==='undefined' || typeof BridgeWorkshop==='undefined' || typeof BridgeWorkshop.slip!=='function' || typeof BridgeWorkshop.auctionGrid!=='function' || typeof BridgeBidding==='undefined' || typeof BridgeBoard.readAuction!=='function' || typeof BridgeBoard.scoreSheet!=='function' || !Course.units.some(u=>u.id==='flop-odds')){
     const url=new URL(location.href);
-    if(url.searchParams.get('edition')!=='final-boards'){
-      url.searchParams.set('edition','final-boards');
+    if(url.searchParams.get('edition')!=='learner-path'){
+      url.searchParams.set('edition','learner-path');
       location.replace(url.href);
     } else app.textContent='The lesson files could not load. Refresh this page to try again.';
     return;
   }
   const {units,names,pct}=Course;
   const allUnits=[...units,...Strategy.units];
-  let storage;
-  try {storage=window.localStorage;} catch {}
+  const storage=CourseProgress.storage;
   const progress=CourseProgress.open(storage,[...allUnits.map(u=>u.id),'river-hand'],Object.keys(Practice.skills));
   const {saved,store}=progress;
+  const versioned=new Set(['rivers','sample','review']);
   const escape=text=>String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function record(id,initialSeed) {
     if(!saved[id] || !Number.isInteger(saved[id].seed) || !Number.isInteger(saved[id].at)) {
       saved[id]={seed:initialSeed??Math.floor(Math.random()*10000),at:0,done:false};
+      if(versioned.has(id))saved[id].checkpointVersion=Course.checkpointVersion;
       store();
     }
     return saved[id];
   }
-  let retrySkill='',retryFailed=false,decision='',potConfirmed=false,batch=null;
+  function lessonSteps(unit,state){
+    if(!versioned.has(unit.id))return unit.build(state.seed);
+    if(!state.checkpointVersion){
+      // Unversioned saves keep their original cases. The new streak question
+      // occupies step 3, shifting both later checkpoints and the finish line.
+      state.checkpointVersion=1;
+      if(unit.id==='sample'){
+        if(state.at>=3)state.at=Math.min(state.at+1,6);
+        if(state.attempts)state.attempts=Object.fromEntries(Object.entries(state.attempts)
+          .map(([i,mark])=>[Number(i)>=3?Number(i)+1:i,mark]));
+      }
+      store();
+    }
+    return unit.build(state.seed,state.checkpointVersion);
+  }
+  let retrySkill='',retryFailed=false,decision='',potConfirmed=false;
   let unit,steps=[],entry,feedback='',correct=false,selected=[],river='',heartBlocked=false,bet=2,sample=[];
   function resetStep() {
-    feedback='';correct=false;selected=[];river='';heartBlocked=false;bet=2;sample=[];decision='';potConfirmed=false;batch=null;
+    feedback='';correct=false;selected=[];river='';heartBlocked=false;bet=2;sample=[];decision='';potConfirmed=false;
   }
   function activeStep(){
     const step=steps[entry.at];
     if(unit.id!=='sample'||entry.at!==2||!entry.lastBatch)return step;
     const {hits,n}=entry.lastBatch;
-    const answer='Resetting restores the same 44 possible rivers';
-    return {...step,title:'Interpret your own batch',
-      body:'You just observed '+hits+' wins in a batch of '+n+'. Why can another batch of the same size produce a different count?',
-      choices:['The deck adjusts to the last batch',answer,'The next batch must offset this one'],
-      answer,explain:'Each river is a fresh random draw from the same 44 identities. Batch counts can vary even while the chance per deal stays fixed.',
-      hint:'Which cards are available again after each reset?'};
+    return {...step,body:'You observed '+hits+' wins in a batch of '+n+'. '+step.body};
   }
   function btn(label,action,value='',extra='') {
     return '<button type="button" class="btn '+(extra==='main'?'main':'')+'" data-action="'+action+'" data-value="'+escape(value)+'" '+(extra==='off'?'disabled':'')+'>'+escape(label)+'</button>';
@@ -57,11 +68,12 @@
     const seats=names.map((name,i)=>{
       const roleIndex=(i-v.button+4)%4;
       const hidden=(v.hideYourRole && i===2 && roleIndex!==0 || v.hideBlinds && roleIndex!==0) && !correct;
-      const role=i===v.fold?'Folded':hidden?'':roles[roleIndex];
+      const folded=Array.isArray(v.fold)?v.fold.includes(i):i===v.fold;
+      const role=folded?'Folded':hidden?'':roles[roleIndex];
       const interactive=seatQuestion && !correct;
       const tag=interactive?'button':'div';
       const attrs=interactive?' type="button" data-action="answer" data-value="'+name+'"':'';
-      return '<'+tag+attrs+' class="seat s'+i+(i===2?' me':'')+(i===v.fold?' fold':'')+'">'+name+'<small>'+role+'</small></'+tag+'>';
+      return '<'+tag+attrs+' class="seat s'+i+(i===2?' me':'')+(folded?' fold':'')+'">'+name+'<small>'+role+'</small></'+tag+'>';
     }).join('');
     return '<div class="felt"><div class="row"><span class="over">'+v.street+'</span><span class="badge">Pot · '+v.pot+'</span></div><div class="oval">'+seats+'<div class="center"><span class="big" aria-hidden="true">♠</span>Blinds 1 / 2</div></div><small>'+(seatQuestion&&!correct?'Choose a seat on the table.':'Seats run clockwise · You sit at the bottom')+'</small>'+(v.pocket?'<div class="group">'+group('Your cards · starting stack '+v.stack,v.pocket)+'</div>':'')+'</div>';
   }
@@ -98,8 +110,10 @@
     return '<div class="group"><small>Mira’s all-in · pot before bet 12</small><div class="actions">'+[2,8].map(n=>'<button class="btn" data-action="bet" data-value="'+n+'" aria-pressed="'+(bet===n)+'">'+n+' chips</button>').join('')+'</div><p class="group calc">Final pot = 12 + '+bet+' + '+bet+' = '+q.finalPot+'<br>Break-even = '+bet+' ÷ '+q.finalPot+' = '+pct(q.breakEven)+'<br>Winning chance = '+pct(chance)+'<br>Average gain = ('+chance.toFixed(4)+'… × '+q.finalPot+') − '+bet+' ≈ '+q.ev.toFixed(2)+' chips</p></div>';
   }
   function labView(v) {
-    const hits=sample.filter(x=>x.result===1).length,n=sample.length,p=9/44;
-    return '<div class="group"><div class="actions">'+btn('Deal 10','deal',10)+btn('Add 100','deal',100)+btn('Reset sample','clear')+'</div><p class="group" role="status">'+(n?hits+' wins in '+n+' trials · '+pct(hits/n)+' observed':'No rivers dealt yet')+'</p><div class="bar"><b style="width:'+(n?100*hits/n:0)+'%"></b><i style="left:'+100*p+'%"></i></div><small>Mark · '+pct(p)+' expected'+(n?' · '+(n*p).toFixed(1)+' wins on average':'')+'</small><div class="bits" aria-hidden="true">'+sample.slice(-32).map(x=>'<i class="'+(x.result===1?'hit':'')+'"></i>').join('')+'</div>'+(n?'<small>Latest river '+sample[n-1].card+' · pale squares mark wins</small>':'')+(batch?'<details class="batch-note"><summary>How surprising was this batch?</summary><p>'+batchText(batch,p)+'</p><p>'+ (batch.hits===0?'All '+batch.n+' deals missed. Multiply the miss chance once per deal: (35/44)^'+batch.n+'.':'For exactly '+batch.hits+' wins, count the possible arrangements of wins and misses, then multiply by (9/44)^'+batch.hits+' × (35/44)^'+(batch.n-batch.hits)+'.')+'</p></details>':'')+'</div>';
+    const last=entry.lastBatch;
+    const hits=sample.length?sample.filter(x=>x.result===1).length:last?.hits||0;
+    const n=sample.length||last?.n||0,p=9/44;
+    return '<div class="group"><div class="actions">'+btn('Deal 10','deal',10)+btn('Add 100','deal',100)+btn('Reset sample','clear')+'</div><p class="group" role="status">'+(n?hits+' wins in '+n+' trials · '+pct(hits/n)+' observed':'No rivers dealt yet')+'</p><div class="bar"><b style="width:'+(n?100*hits/n:0)+'%"></b><i style="left:'+100*p+'%"></i></div><small>Mark · '+pct(p)+' expected'+(n?' · '+(n*p).toFixed(1)+' wins on average':'')+'</small><div class="bits" aria-hidden="true">'+sample.slice(-32).map(x=>'<i class="'+(x.result===1?'hit':'')+'"></i>').join('')+'</div>'+(sample.length?'<small>Latest river '+sample[n-1].card+' · pale squares mark wins</small>':last?'<small>Last saved batch · Dealing again starts a new sample.</small>':'')+(last?'<details class="batch-note"><summary>How surprising was this batch?</summary><p>'+batchText(last,p)+'</p><p>'+ (last.hits===0?'All '+last.n+' deals missed. Multiply the miss chance once per deal: (35/44)^'+last.n+'.':'For exactly '+last.hits+' wins, count the possible arrangements of wins and misses, then multiply by (9/44)^'+last.hits+' × (35/44)^'+(last.n-last.hits)+'.')+'</p></details>':'')+'</div>';
   }
   function drawPaths(deal) {
     const suit=deal.you[0][1], visible=[...deal.you,...deal.board];
@@ -132,9 +146,17 @@
         <a class="btn main" href="#holdem">Enter Hold’em Foundations</a>
         <a class="btn outlined" href="#table">Play at the Practice Table</a>
         <a class="btn outlined" href="#intermediate">Enter Intermediate Hold’em</a>
-      </nav></section>
+      </nav><a class="dash-entry" href="#dashboard">Your progress</a></section>
       <section class="paper track-card"><span class="over">Foundations and intermediate</span><h2>Contract bridge</h2><p>Play your first trick, plan a contract and learn to bid and defend with your partner.</p><nav class="course-entrances" aria-label="Contract bridge"><a class="btn main" href="#bridge">Enter Bridge Foundations</a><a class="btn" href="#bridge/intermediate">Enter Intermediate Bridge</a></nav></section></div>`;
   }
+  SkillReview.sync();
+  const sessions={
+    'intermediate/review':SkillReview,'intermediate/training':SkillReview.training,
+    'intermediate/training/next':SkillReview.nextTraining,
+    'intermediate/mixed-river':MixedRiver,'intermediate/river-read':RiverRead,
+    'intermediate/styles':OpponentLessons,'intermediate/adaptive':AdaptivePractice,
+    'intermediate/draws':DrawPractice,'intermediate/multi-street':MultiStreet
+  };
   function intermediate() {
     const resumeLabel=(id,verb)=>{
       const {stage,step}=Intermediate.status(id);
@@ -142,13 +164,20 @@
     };
     document.title='Intermediate Hold’em · Table Study';
     app.innerHTML=`<section class="intro"><span class="over">Texas Hold’em / Intermediate</span>
-      <h1>Think beyond your hand</h1><p>Start with the hands Mira could hold. Then choose a bet and plan what you’ll do when the board changes.</p><a href="#hidden-hand">Start with one exposed hand</a></section>
+      <h1>Think beyond your hand</h1><p>Start with the hands Mira could hold. Then choose a bet and plan what you’ll do when the board changes.</p><a href="#hidden-hand">Start with one exposed hand</a> · <a href="#dashboard">Your progress</a></section>
+      ${SkillReview.banner()}
       <div class="catalog"><section class="felt track-card"><span class="over">Unit 1 · Opponent ranges</span>
       <h2>What could Mira hold?</h2><p>Face the same price twice. See how blockers and Mira’s betting history change which cards can win for you.</p>
       <a class="btn main" href="#intermediate/ranges">${resumeLabel('ranges','Study the range')}</a></section>
       <section class="paper track-card"><span class="over">Unit 2 · Bet sizing</span><h2>Plan the next street</h2>
       <p>Choose a flop size and a reason. Commit to a plan for two different turns before seeing the next card.</p>
       <a class="btn" href="#intermediate/streets">${resumeLabel('streets','Play the flop')}</a></section>
+      <section class="paper track-card"><span class="over">Adaptive practice · 6 hands</span>
+      <h2>Flop and turn practice</h2><p>Count the cards that win, price an all-in call and try different turns and rivers to see who wins.</p>
+      <a class="btn" href="#intermediate/draws">${{new:'Start flop and turn practice',resume:'Resume flop and turn practice',complete:'Review flop and turn practice'}[DrawPractice.status()]}</a></section>
+      <section class="paper track-card"><span class="over">Multi-street practice · 3 hands</span>
+      <h2>From flop to river</h2><p>Face a flop bet, plan for a possible turn, then update your read when a new card and an all-in change the decision.</p>
+      <a class="btn" href="#intermediate/multi-street">${{new:'Play three hands',resume:'Resume three hands',complete:'Review three hands'}[MultiStreet.status()]}</a></section>
       <section class="paper track-card"><span class="over">Unit 3 · River value bets</span><h2>Choose a river value bet</h2>
       <p>You have a made hand. Which worse hands would pay to see it? Change the price and compare the chips you earn.</p>
       <a class="btn" href="#intermediate/value">${{new:'Play the river',resume:'Resume the lesson',complete:'Revisit the unit'}[ValueBetting.status()]}</a></section>
@@ -156,7 +185,13 @@
       <p>Face a bet, then choose a bet size. Replay both river decisions and see what changes your answer.</p>
       <a class="btn" href="#intermediate/mixed-river">${{new:'Play the session',resume:'Resume the session',complete:'Review the session'}[MixedRiver.status()]}</a>
       <p>Then read a fresh hand from Mira’s betting history and decide what would change your play.</p>
-      <a class="btn" href="#intermediate/river-read">${RiverRead.status()==='complete'?'Review your river read':'Read an unfamiliar river'}</a></section></div>
+      <a class="btn" href="#intermediate/river-read">${RiverRead.status()==='complete'?'Review your river read':'Read an unfamiliar river'}</a></section>
+      <section class="paper track-card"><span class="over">Unit 4 · Opponent tendencies</span><h2>Adapt to playing styles</h2>
+      <p>Try the same hand against different opponents. Decide when to bluff, bet for value or call. See what a shared kicker changes.</p>
+      <a class="btn" href="#intermediate/styles">${{new:'Study playing styles',resume:'Resume playing styles',complete:'Review playing styles'}[OpponentLessons.status()]}</a></section>
+      <section class="paper track-card"><span class="over">River practice · 6 hands</span>
+      <h2>Adaptive practice</h2><p>Play against all four styles. Revisit two skills on fresh boards, starting with the decisions that gave you trouble.</p>
+      <a class="btn" href="#intermediate/adaptive">${{new:'Start adaptive practice',resume:'Resume adaptive practice',complete:'Review adaptive practice'}[AdaptivePractice.status()]}</a></section></div>
       <p class="gameLinks"><a href="#table/river">Practise catching a river bluff</a> · <a href="#holdem">Revisit Foundations</a></p>`;
   }
   function retryList() {
@@ -207,55 +242,69 @@
     const needsTable=step?.choices===names || step?.pick || step?.lab;
     focusHeading(!step || needsTable?'h1':'.panel h2');
   }
-  function home() {
+  function coursePath() {
     const count=units.filter(u=>saved[u.id]?.done).length;
     const resume=units.find(u=>saved[u.id]?.at>0&&!saved[u.id]?.done)||units.find(u=>!saved[u.id]?.done)||units[0];
-    const rows=units.map((u,i)=>{
-      const state=saved[u.id], attempts=attemptSummary(state);
-      return '<li><a href="#'+u.id+'"><span class="num">0'+(i+1)+'</span><span><strong>'+u.title+'</strong><span class="desc">'+u.goal+'</span>'+(attempts?'<span class="desc">'+attempts+'</span>':'')+'</span><small>'+(state?.done?'Complete':state?.at?'Resume':'')+'</small></a></li>';
-    }).join('');
     const capstones=[
       {seat:'button',id:'capstone',name:'button hand'},
       {seat:'big-blind',id:'capstone/big-blind',name:'big-blind hand'}
     ].map(hand=>{
       const status=Capstone.status(hand.seat);
-      return {...hand,status,label:{new:'Play',resume:'Resume',complete:'Review'}[status]+' the '+hand.name};
+      return {...hand,completed:status==='complete'||Capstone.completedBefore(hand.seat),title:hand.seat==='button'?'Play from the button':'Defend the big blind',resume:status==='resume',status,label:{new:'Play',resume:'Resume',complete:'Review'}[status]+' the '+hand.name};
     });
     const strategyLessons=[
       ['preflop','Choose a preflop line'],['hidden-hand','From one hand to a range'],
-      ['intermediate/ranges','Read a weighted range'],['intermediate/streets','Size a bet and plan the turn'],
-      ['intermediate/value','Choose a river value bet'],['intermediate/mixed-river','Mixed river session'],['intermediate/river-read','Read an unfamiliar river']
+      ['intermediate/ranges','Read a weighted range'],['intermediate/streets','Size a bet and plan the turn'],['intermediate/draws','Flop and turn practice'],
+      ['intermediate/multi-street','From flop to river'],
+      ['intermediate/value','Choose a river value bet'],['intermediate/mixed-river','Mixed river session'],['intermediate/river-read','Read an unfamiliar river'],['intermediate/styles','Adapt to playing styles'],['intermediate/adaptive','Adaptive practice']
     ].map(([id,title])=>{
-      const sessionModule={'intermediate/value':ValueBetting,'intermediate/mixed-river':MixedRiver,'intermediate/river-read':RiverRead}[id];
+      const sessionModule=id==='intermediate/value'?ValueBetting:sessions[id];
       const unitStatus=!sessionModule && id.startsWith('intermediate/')?Intermediate.status(id.split('/')[1]):null;
       const stage=sessionModule?{new:0,resume:1,complete:2}[sessionModule.status()]:
-        unitStatus?(unitStatus.stage || Number(Boolean(unitStatus.step))):
+        unitStatus?(unitStatus.stage || Number(Boolean(unitStatus.step||unitStatus.attempt))):
         saved[id]?.done?2:saved[id]?.at?1:0;
-      return {id,title,stage,label:(stage===1?'Resume':'Start')+' · '+title};
+      const completed=stage===2||unitStatus?.attempt>0||sessionModule?.completedBefore?.()===true;
+      return {id,title,stage,completed,resume:stage===1,label:(stage===1?'Resume':'Start')+' · '+title};
     });
-    const strategyLinks=strategyLessons.map(({id,title,stage})=>
-      '<li><a href="#'+id+'">'+title+'</a>'+(stage?'<small> · '+(stage===2?'Complete':'Resume')+'</small>':'')+'</li>'
-    ).join('');
     const assessmentStatus=Assessment.status();
-    const assessment={id:'assessment',label:{new:'Play',resume:'Resume',complete:'Review'}[assessmentStatus]+' the three-deal assessment'};
-    let next={id:resume.id,label:(saved[resume.id]?.at?'Resume':'Start')+' · '+resume.title};
+    const assessment={id:'assessment',title:'Three-deal assessment',resume:assessmentStatus==='resume',label:{new:'Play',resume:'Resume',complete:'Review'}[assessmentStatus]+' the three-deal assessment'};
+    let next={id:resume.id,title:resume.title,resume:!!saved[resume.id]?.at,label:(saved[resume.id]?.at?'Resume':'Start')+' · '+resume.title};
     if(count===units.length){
       next=capstones.find(hand=>hand.status==='resume') || capstones.find(hand=>hand.status==='new') ||
         (assessmentStatus==='resume' && assessment) || strategyLessons.find(lesson=>lesson.stage===1) ||
         (assessmentStatus==='new' && assessment) || strategyLessons.find(lesson=>lesson.stage===0) ||
         {id:'table',label:'Play at the Practice Table'};
     }
-    app.innerHTML=`<section class="intro"><span class="over">Self-paced course</span><h1>Hold’em Foundations</h1><p>Take a seat, play through a hand, and learn how to decide whether a call is worth its price.</p></section>
+    return {count,next,capstones,assessment,strategyLessons,persistent:storage.persistent,
+      started:count>0||!!saved[resume.id]?.at,
+      groups:[
+        {name:'Foundations',done:count,count:units.length},
+        {name:'Capstones & assessment',done:capstones.filter(h=>h.completed).length+Number(assessmentStatus==='complete'||Assessment.completedBefore()),count:3},
+        {name:'Strategy & practice',done:strategyLessons.filter(l=>l.completed).length,count:strategyLessons.length}
+      ],
+      retries:Object.keys(saved.practice).map(id=>({id,title:Practice.skills[id]}))
+    };
+  }
+  function home(){
+    const {count,next,capstones,assessment,strategyLessons}=coursePath();
+    const rows=units.map((u,i)=>{
+      const state=saved[u.id], attempts=attemptSummary(state);
+      return '<li><a href="#'+u.id+'"><span class="num">0'+(i+1)+'</span><span><strong>'+u.title+'</strong><span class="desc">'+u.goal+'</span>'+(attempts?'<span class="desc">'+attempts+'</span>':'')+'</span><small>'+(state?.done?'Complete':state?.at?'Resume':'')+'</small></a></li>';
+    }).join('');
+    const strategyLinks=strategyLessons.map(({id,title,stage,completed})=>
+      '<li><a href="#'+id+'">'+title+'</a>'+(stage?'<small> · '+(stage===2?'Complete':completed?'Complete · Resume practice':'Resume')+'</small>':'')+'</li>'
+    ).join('');
+    app.innerHTML=`<section class="intro"><span class="over">Self-paced course</span><h1>Hold’em Foundations</h1><p>Take a seat, play through a hand, and learn how to decide whether a call is worth its price.</p><a href="#dashboard">Your progress</a></section>
       <div class="grid"><div>${table({street:'Your first table',button:0,pot:3})}
         <div class="gameLinks"><a class="btn main" href="#${next.id}">${next.label}</a></div>
         <details><summary>Practice with a real deck</summary><p>Use a 52-card deck to practise shuffling, cutting, dealing and burning cards.</p><a href="turn-study/index.html#dealer-practice">Open the dealer exercise</a></details>
-      </div><section class="paper"><span class="over">Course map</span><h2>At the table</h2><p class="note">${count} of ${units.length} lessons complete · saved in this browser</p>
+      </div><section class="paper"><span class="over">Course map</span><h2>At the table</h2><p class="note">${count} of ${units.length} lessons complete · ${storage.persistent?'saved in this browser':'some progress lasts only until you reload'}</p>
         <ol class="map">${rows}</ol><h3>Put the lessons together</h3><p>Play two four-handed deals. On the button, you act last after the flop. In the big blind, count what you still owe and act before the button on the flop.</p>
         <div class="actions">${capstones.map(hand=>'<a class="btn" href="#'+hand.id+'">'+hand.label+'</a>').join('')}</div>
         <h3>Try three deals on your own</h3><p>Choose an action and give your reason before you see the explanation. Your review points you to a fresh hand for practice.</p>
         <a class="btn" href="#assessment">${assessment.label}</a></section></div>
       ${retryList()}<section class="paper strategy-map"><h2>Continue into strategy</h2><ol>${strategyLinks}</ol>
-      <p><a href="#intermediate">Intermediate course overview</a> · <a href="#table">Play at the Practice Table</a></p></section>`;
+      <p><a href="#intermediate">Intermediate course overview</a> · <a href="#intermediate/review">Your review</a> · <a href="#table">Play at the Practice Table</a></p></section>`;
     document.title='Table Study · Hold’em Foundations';
   }
   function completion() {
@@ -273,7 +322,7 @@
         '<div class="actions"><a class="btn main" href="#flop-odds">Next · One card or two?</a><a class="btn" href="#rivers/play">Play the turn hand</a>'+
         btn('Practise this lesson again','repeat')+'</div></section>';
     }
-    return '<div class="intro"><span class="over">Lesson complete</span><h1>'+unit.title+'</h1><p>'+unit.goal+'</p></div><div class="paper"><h2>'+(next?'Keep your seat':'Review your progress')+'</h2><p>'+(next?'Your progress is saved. The next lesson is '+next.title.toLowerCase()+'.':units.every(u=>saved[u.id]?.done)?'You’ve completed Hold’em Foundations. On another day, revisit the checkpoints and explain your decisions before revealing the feedback.':'You finished the review hand. The course map shows which other lessons are ready to practise.')+'</p>'+(summary?'<p class="calc">Independent checkpoints · '+summary+'</p>':'')+'<div class="actions">'+(next?'<a class="btn main" href="#'+next.id+'">Next · '+next.title+'</a>':'<a class="btn main" href="#capstone">Play the button hand</a> <a class="btn" href="#home">Course map</a>')+(unit.id==='seats'?'<a class="btn" href="#preflop">Practise preflop strategy</a>':'')+btn('Practise this lesson again','repeat')+'</div></div>';
+    return '<div class="intro"><span class="over">Lesson complete</span><h1>'+unit.title+'</h1><p>'+unit.goal+'</p></div><div class="paper"><h2>'+(next?'Keep your seat':'Review your progress')+'</h2><p>'+(next?(storage.persistent?'Your progress is saved. ':'')+'The next lesson is '+next.title.toLowerCase()+'.':units.every(u=>saved[u.id]?.done)?'You’ve completed Hold’em Foundations. On another day, revisit the checkpoints and explain your decisions before revealing the feedback.':'You finished the review hand. The course map shows which other lessons are ready to practise.')+'</p>'+(summary?'<p class="calc">Independent checkpoints · '+summary+'</p>':'')+'<div class="actions">'+(next?'<a class="btn main" href="#'+next.id+'">Next · '+next.title+'</a>':'<a class="btn main" href="#capstone">Play the button hand</a> <a class="btn" href="#home">Course map</a>')+(unit.id==='seats'?'<a class="btn" href="#preflop">Practise preflop strategy</a>':'')+btn('Practise this lesson again','repeat')+'</div></div>';
   }
   function renderRiverHand() {
     const state=record('river-hand',saved.rivers?saved.rivers.seed+1:undefined);
@@ -301,7 +350,7 @@
   }
   function renderLesson() {
     document.title=unit.title+' · Table Study';
-    if(entry.at>=steps.length){app.innerHTML=completion()+retryList();return;}
+    if(entry.at>=steps.length){app.innerHTML=completion()+storage.warning()+retryList();return;}
     const s=activeStep();
     const experiment=correct && s.showDrawPathsAfterAnswer?'draw':s.visual.experiment;
     const label=retrySkill?'Targeted practice':s.checkpoint?'Independent checkpoint':s.choices||s.pick?'Your decision':'Guided practice';
@@ -315,10 +364,10 @@
     else if(s.choices===names) actions='<span class="note">Tap your answer on the table.</span>';
     else if(s.choices) actions=s.choices.map(x=>btn(x,'answer',x)).join('');
     else if(s.pick) actions=btn('Check my five ('+selected.length+'/5)','check','','main');
-    else actions=btn(s.button,'next','',s.lab&&!sample.length?'off':'main');
+    else actions=btn(s.button,'next','',s.lab&&!entry.lastBatch?'off':'main');
     const extras=(unit.id==='preflop' && entry.at>0?'<details><summary>Recall the table reads and plan</summary><p>'+CardNotes.text(steps[0].body)+'</p></details>':'')+(s.visual.ranking?ranking:'')+(unit.id==='seats'&&entry.at===0?'<details><summary>Dealing at home?</summary><p>Practise a shuffle, a cut, two rounds of private cards, and the three burns with a real deck.</p><a href="turn-study/index.html#dealer-practice">Open the dealer exercise</a></details>':'')+
       (s.guided?'<p><a class="btn main" href="turn-study/index.html?course=review">Open the coached table</a></p>':'');
-    app.innerHTML='<div class="intro"><span class="over">'+(unit.onward?'Hold’em strategy':'Foundations')+' / '+(unit.onward?'Practice lesson':retrySkill?'Practice':('Lesson '+(units.indexOf(unit)+1)+' of '+units.length))+'</span><h1>'+unit.title+'</h1></div><div class="grid"><section aria-label="Current table">'+visual(s.visual,s.choices===names)+(experiment?'<div data-experiment></div>':'')+'</section><section class="panel"><span class="over">'+label+'</span><h2>'+s.title+'</h2><p>'+CardNotes.text(s.body)+'</p>'+extras+(unit.id==='sample' && entry.at===2 && entry.lastBatch?'<p class="calc">'+batchText(entry.lastBatch,9/44)+'</p>':'')+'<div class="actions">'+actions+'</div><div class="feedback" role="status">'+CardNotes.text(feedback)+'</div>'+(correct && s.showDrawPathsAfterAnswer?drawPaths(s.visual.deal):'')+'<div class="row controls">'+(retrySkill?'<a href="#holdem">Course map</a>':'<button class="plain" data-action="back" '+(entry.at===0?'disabled':'')+'>Back a step</button>')+'<span>'+(entry.at+1)+' / '+steps.length+'</span></div></section></div>';
+    app.innerHTML='<div class="intro"><span class="over">'+(unit.onward?'Hold’em strategy':'Foundations')+' / '+(unit.onward?'Practice lesson':retrySkill?'Practice':('Lesson '+(units.indexOf(unit)+1)+' of '+units.length))+'</span><h1>'+unit.title+'</h1></div>'+storage.warning()+'<div class="grid"><section aria-label="Current table">'+visual(s.visual,s.choices===names)+(experiment?'<div data-experiment></div>':'')+'</section><section class="panel"><span class="over">'+label+'</span><h2>'+s.title+'</h2><p>'+CardNotes.text(s.body)+'</p>'+extras+(unit.id==='sample' && entry.at===2 && entry.lastBatch?'<p class="calc">'+batchText(entry.lastBatch,9/44)+'</p>':'')+'<div class="actions">'+actions+'</div><div class="feedback" role="status">'+CardNotes.text(feedback)+'</div>'+(correct && s.showDrawPathsAfterAnswer?drawPaths(s.visual.deal):'')+'<div class="row controls">'+(retrySkill?'<a href="#holdem">Course map</a>':'<button class="plain" data-action="back" '+(entry.at===0?'disabled':'')+'>Back a step</button>')+'<span>'+(entry.at+1)+' / '+steps.length+'</span></div></section></div>';
     if(experiment)for(const host of app.querySelectorAll('[data-experiment]'))Probability.mount(host,experiment);
   }
   function route() {
@@ -363,10 +412,10 @@
         document.title='Three-deal assessment · Table Study';
         app.innerHTML='<div class="course-module"></div>';Assessment.mount(app.firstElementChild);
       }
-      else if(page==='intermediate/mixed-river' || page==='intermediate/river-read'){
+      else if(Object.hasOwn(sessions,page)){
         nav.textContent='Intermediate Hold’em';nav.href='#intermediate';
-        const session=page==='intermediate/river-read'?RiverRead:MixedRiver;
-        app.innerHTML='<div class="course-module"></div>';session.mount(app.firstElementChild,group);
+        const session=sessions[page];
+        app.innerHTML='<div class="course-module"></div>';return session.mount(app.firstElementChild,group);
       }
       else if(page==='intermediate/value'){
         nav.textContent='Intermediate Hold’em';nav.href='#intermediate';
@@ -393,12 +442,17 @@
         nav.href=advanced?'#bridge/intermediate':'#bridge';
         app.innerHTML='<div class="course-module"></div>';BridgeCourse.mount(app.firstElementChild,lesson,practice?Number(practice[2]):0);
       }
+      else if(page==='dashboard'){
+        nav.textContent='Course map';nav.href='#holdem';
+        app.innerHTML='<div class="course-module"></div>';
+        return SkillReview.dashboard.mount(app.firstElementChild,coursePath());
+      }
       else if(page==='intermediate')intermediate();
       else if(page==='holdem'||page==='home'||page.startsWith('practice/'))home();
       else library();
       return;
     }
-    entry=record(unit.id);steps=unit.build(entry.seed);entry.at=Math.max(0,Math.min(steps.length,entry.at));resetStep();renderLesson();
+    entry=record(unit.id);steps=lessonSteps(unit,entry);entry.at=Math.max(0,Math.min(steps.length,entry.at));resetStep();renderLesson();
   }
   function finishPractice() {
     if(!correct || !retrySkill)return;
@@ -468,7 +522,13 @@
     }
     if(!unit)return;
     if(action==='fresh'){route();focusStep();return;}
-    if(action==='repeat'){entry.seed++;entry.at=0;delete entry.attempts;store();route();focusStep();return;}
+    if(action==='repeat'){
+      entry.seed++;entry.at=0;
+      delete entry.attempts;
+      delete entry.lastBatch;
+      if(versioned.has(unit.id))entry.checkpointVersion=Course.checkpointVersion;
+      store();route();focusStep();return;
+    }
     const s=activeStep();if(!s)return;
     if(action==='next'){if(!s.quote || correct)next();return;}
     if(action==='back'){entry.at=Math.max(0,entry.at-1);store();resetStep();renderLesson();focusStep();return;}
@@ -519,20 +579,42 @@
     }
     if(action==='river'){river=value;renderWithFocus(action,value);return;}
     if(action==='bet'){bet=Number(value);renderWithFocus(action,value);return;}
-    if(action==='clear'){sample=[];batch=null;delete entry.lastBatch;store();renderWithFocus(action);return;}
+    if(action==='clear'){sample=[];delete entry.lastBatch;store();renderWithFocus(action);return;}
     if(action==='deal'){
       const possibilities=Course.outcomes(s.visual.deal);
       for(let i=0;i<Number(value);i++)sample.push(possibilities[Math.floor(Math.random()*possibilities.length)]);
       const n=Number(value);
-      batch={n,hits:sample.slice(-n).filter(o=>o.result===1).length};entry.lastBatch=batch;store();
+      entry.lastBatch={n,hits:sample.slice(-n).filter(o=>o.result===1).length};store();
       renderWithFocus(action,value);
     }
   });
+  function refreshDashboard(){
+    if(location.hash!=='#dashboard')return;
+    progress.refresh();
+    SkillReview.dashboard.mount(app.firstElementChild,coursePath());
+  }
+  window.addEventListener('focus',refreshDashboard);
   window.addEventListener('storage',e=>{
+    if(location.hash==='#dashboard'){
+      if(!e.key||e.key.startsWith('table-study.'))refreshDashboard();
+      return;
+    }
     if(!syncProgress(e.key) && ['#holdem','#home'].includes(location.hash) &&
        (!e.key || e.key.startsWith('table-study.holdem-capstone.') || e.key.startsWith('table-study.assessment.') || e.key.startsWith('table-study.intermediate.')))home();
     if(['#bridge','#bridge/intermediate'].includes(location.hash) && (!e.key || e.key.startsWith('table-study.bridge')))BridgeCourse.map(app,location.hash.endsWith('/intermediate'));
     if(location.hash==='#intermediate' && (!e.key || e.key.startsWith('table-study.intermediate.')))intermediate();
   });
-  window.addEventListener('hashchange',()=>{route();focusHeading('h1');window.scrollTo(0,0);});route();
+  let navigation=0;
+  window.addEventListener('hashchange',()=>{
+    const visit=++navigation,hash=location.hash;
+    const finish=()=>{
+      if(visit!==navigation||location.hash!==hash)return;
+      focusHeading('h1');
+      window.scrollTo(0,0);
+    };
+    const mounted=route();
+    if(mounted?.then)mounted.then(finish);
+    else finish();
+  });
+  route();
 })();
